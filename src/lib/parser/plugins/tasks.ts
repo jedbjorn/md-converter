@@ -43,8 +43,7 @@ export function tasksPlugin(md: MarkdownIt): void {
 			for (let k = i + 1; k < listCloseIdx; k++) {
 				const t = tokens[k];
 				if (t.type === 'bullet_list_open' || t.type === 'ordered_list_open') itemDepth++;
-				else if (t.type === 'bullet_list_close' || t.type === 'ordered_list_close')
-					itemDepth--;
+				else if (t.type === 'bullet_list_close' || t.type === 'ordered_list_close') itemDepth--;
 				else if (t.type === 'list_item_open' && itemDepth === 0) {
 					// Expect: list_item_open → paragraph_open → inline → ...
 					const para = tokens[k + 1];

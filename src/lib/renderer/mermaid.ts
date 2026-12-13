@@ -1,4 +1,3 @@
-import mermaid from 'mermaid';
 import type { ThemeColors } from '../themes/types';
 
 /**
@@ -12,6 +11,7 @@ import type { ThemeColors } from '../themes/types';
  * themes (the previous "edges disappear into the bg" failure mode).
  */
 function configure(
+	mermaid: typeof import('mermaid').default,
 	colors: ThemeColors,
 	textColor: string,
 	themeMode: 'light' | 'dark',
@@ -82,7 +82,7 @@ function declarationIndex(lines: string[]): number {
 /**
  * Insert classDef lines into a mermaid source AFTER the diagram-type
  * declaration. Mermaid requires classDef to live inside a diagram context —
- * leading-position classDefs break the `flowchart`/`graph` parser in v11.x.
+ * leading-position classDefs break the `flowchart`/`graph` parser.
  * A grammar without `classDef` is returned unchanged.
  */
 export function injectClassDefs(source: string, classDefs: string): string {
@@ -136,9 +136,8 @@ export function tickLabelsToKeep(labels: TickLabel[], gap = 4): boolean[] {
 }
 
 /**
- * Hide the gantt axis labels `tickLabelsToKeep` drops. Measures the laid-out
- * labels, so an axis inside a hidden panel (all boxes empty) is left alone;
- * the pages re-render when that panel is shown.
+ * Hide the gantt axis labels `tickLabelsToKeep` drops. Leave the axis
+ * unchanged when its labels have no measurable width.
  */
 function thinGanttAxisLabels(root: ParentNode) {
 	const axes = root.querySelectorAll('svg[aria-roledescription="gantt"] g.grid');
@@ -166,74 +165,62 @@ function contentWidth(node: HTMLElement): number | undefined {
 	return width > 0 ? Math.floor(width) : undefined;
 }
 
-async function runMermaid(nodes: HTMLElement[]) {
-	try {
-		await mermaid.run({ nodes });
-	} catch (err) {
-		console.warn('mermaid render failed', err);
-	}
-}
+// Mermaid uses global configuration and temporarily replaces the target DOM.
+// Serialize passes and skip work superseded by a faster theme or layout change.
+let latest = 0;
+let rendering = Promise.resolve();
 
-/**
- * Render every `.mermaid` node in the document with classDefs derived from
- * the active theme. Idempotent: stores original source on first call so
- * re-renders use fresh source instead of the already-rendered SVG markup.
- */
-export async function renderMermaidAll(
+export function renderMermaidAll(
 	colors: ThemeColors,
 	textColor: string,
 	themeMode: 'light' | 'dark'
 ): Promise<void> {
-	if (typeof document === 'undefined') return;
-	configure(colors, textColor, themeMode);
+	if (typeof document === 'undefined') return Promise.resolve();
+	const request = ++latest;
+	rendering = rendering
+		.then(async () => {
+			if (request !== latest) return;
+			const nodes = [...document.querySelectorAll<HTMLElement>('.mermaid')];
+			if (!nodes.length) return;
 
-	const nodes = [...document.querySelectorAll<HTMLElement>('.mermaid')];
-	const classDefs = buildClassDefs(colors, textColor);
-	const gantts: HTMLElement[] = [];
+			const { default: mermaid } = await import('./mermaid-runtime');
+			const classDefs = buildClassDefs(colors, textColor);
+			const main = document.querySelector<HTMLElement>('.main');
+			const fallbackWidth = main ? contentWidth(main) : undefined;
 
-	for (const node of nodes) {
-		const original = node.dataset.original ?? (node.textContent || '').trim();
-		if (!node.dataset.original) node.dataset.original = original;
-		if (isGantt(original)) gantts.push(node);
+			for (const node of nodes) {
+				if (request !== latest) return;
+				const original = node.dataset.original ?? (node.textContent || '').trim();
+				node.dataset.original = original;
+				const width = contentWidth(node) ?? fallbackWidth;
+				const gantt = isGantt(original);
+				configure(mermaid, colors, textColor, themeMode, gantt ? width : undefined);
 
-		// Reset to source form so mermaid can re-process
-		node.innerHTML = '';
-		node.removeAttribute('data-processed');
-		node.textContent = injectClassDefs(original, classDefs);
-	}
-
-	const others = nodes.filter((node) => !gantts.includes(node));
-	if (others.length > 0) await runMermaid(others);
-
-	// Gantt lays its time axis across the width of the svg's parent at draw
-	// time. Every theme centres `.mermaid` as a flex box, which makes that
-	// parent a shrink-to-fit flex item measuring 300px whatever the page width,
-	// so the whole axis was squeezed into 300px and its labels overlapped. Hand
-	// each gantt the width its `.mermaid` node actually has instead, one run per
-	// chart since the width is site config.
-	for (const node of gantts) {
-		configure(colors, textColor, themeMode, contentWidth(node));
-		await runMermaid([node]);
-	}
-	if (gantts.length > 0) {
-		configure(colors, textColor, themeMode);
-		thinGanttAxisLabels(document);
-	}
-}
-
-/**
- * Render a single mermaid source string to a standalone SVG string, used by
- * the HTML export pipeline. Does not touch the DOM.
- */
-export async function renderMermaidToSvg(
-	source: string,
-	id: string,
-	colors: ThemeColors,
-	textColor: string,
-	themeMode: 'light' | 'dark'
-): Promise<string> {
-	configure(colors, textColor, themeMode);
-	const classDefs = buildClassDefs(colors, textColor);
-	const { svg } = await mermaid.render(id, injectClassDefs(source, classDefs));
-	return svg;
+				// A tab with display:none cannot measure text. Lay out the SVG offscreen
+				// so exports include usable diagrams even for tabs nobody opened.
+				const stage = document.createElement('div');
+				stage.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none';
+				if (width) stage.style.width = width + 'px';
+				stage.textContent = injectClassDefs(original, classDefs);
+				document.body.appendChild(stage);
+				try {
+					await mermaid.run({ nodes: [stage] });
+					if (request !== latest) return;
+					if (gantt) thinGanttAxisLabels(stage);
+					node.replaceChildren(...stage.childNodes);
+					node.dataset.processed = 'true';
+				} catch (error) {
+					if (request !== latest) return;
+					console.warn('mermaid render failed', error);
+					node.textContent = original;
+					delete node.dataset.processed;
+				} finally {
+					stage.remove();
+				}
+			}
+		})
+		.catch((error) => {
+			console.warn('Could not load diagrams', error);
+		});
+	return rendering;
 }

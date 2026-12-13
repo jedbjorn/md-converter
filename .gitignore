@@ -64,3 +64,11 @@ vite.config.ts.timestamp-*
 /specs_sc/
 /skills_sc/
 /.sc-state/db_backups/
+
+# Browser test output
+/test-results/
+/playwright-report/
+/gallery/
+
+# Local screenshots and PDF / HTML review files
+/previews/

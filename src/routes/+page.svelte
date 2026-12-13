@@ -1,19 +1,29 @@
 <script lang="ts">
-	import { parse } from '$lib/parser';
-	import { DocLayout, DeckLayout } from '$lib/renderer';
-	import '$lib/renderer/base.css';
-	import '$lib/renderer/deck.css';
-	import { isLayoutId, DEFAULT_LAYOUT, type LayoutId } from '$lib/layout';
-	import demoSource from '$lib/fixtures/demo.md?raw';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { onMount, tick } from 'svelte';
+	import { parse } from '#lib/parser/index.ts';
+	import { DocLayout, DeckLayout } from '#lib/renderer/index.ts';
+	import baseCss from '#lib/renderer/base.css?raw';
+	import deckCss from '#lib/renderer/deck.css?raw';
+	import printCss from '#lib/renderer/print.css?raw';
+	import { isLayoutId, DEFAULT_LAYOUT, type LayoutId } from '#lib/layout/index.ts';
+	import demoSource from '#lib/fixtures/demo.md?raw';
 	import skillSource from '../../docs/spec/themed-markdown.skill.md?raw';
-	import { applyTheme, preloadAllFonts, themes, isThemeId, type ThemeId } from '$lib/themes';
-	import type { ThemeColors, ThemeTypography } from '$lib/themes/types';
-	import { StyleSidebar } from '$lib/sidebar';
-	import { renderMermaidAll } from '$lib/renderer/mermaid';
-	import { readInlineParam, encodeInline } from '$lib/inline';
-	import { readUrlParam, getUrlParam } from '$lib/remote';
-	import { rewriteRelativeLinks } from '$lib/remote/links';
-	import { exportConfig, parseConfig, downloadFile, pickFile, exportHtml } from '$lib/export';
+	import { fontStylesheets, themes, isThemeId, type ThemeId } from '#lib/themes/index.ts';
+	import type { ThemeColors, ThemeTypography } from '#lib/themes/types.ts';
+	import MarkdownEditor from '#lib/editor/MarkdownEditor.svelte';
+	import { StyleSidebar } from '#lib/sidebar/index.ts';
+	import { renderMermaidAll } from '#lib/renderer/mermaid.ts';
+	import { readInlineParam, encodeInline } from '#lib/inline/index.ts';
+	import { readUrlParam, getUrlParam, validateRemoteUrl } from '#lib/remote/index.ts';
+	import { rewriteRelativeLinks } from '#lib/remote/links.ts';
+	import {
+		exportConfig,
+		parseConfig,
+		downloadFile,
+		pickFile,
+		exportHtml
+	} from '#lib/export/index.ts';
 
 	const STORAGE_KEY = 'md-converter-config-v1';
 	// Query param that carries a built-in theme id, so a shared link reproduces
@@ -22,16 +32,34 @@
 	// Layout (doc | deck) rides in the URL like theme — see `?l=` handling below.
 	const LAYOUT_PARAM = 'l';
 
-	let ir = $state(parse(demoSource));
-	let activeSlug = $state('');
+	const demo = parse(demoSource);
+	let ir = $state.raw(demo);
+	let activeSlug = $state(demo.tabs[0].slug);
 	let layout = $state<LayoutId>(DEFAULT_LAYOUT);
-	let activeSlide = $state(0);
+	const activeSlide = $derived(ir.tabs.findIndex((tab) => tab.slug === activeSlug));
+	function selectSlide(index: number) {
+		activeSlug = ir.tabs[index].slug;
+	}
 
 	// Share-link state. `currentSource` is the raw markdown of whatever is loaded;
 	// `sourceUrl` is the original `?url=` value when the doc came from GitHub (so
 	// Copy link can hand back the tidy `?url=` form rather than re-embedding it).
 	let currentSource = $state(demoSource);
-	let sourceUrl = $state<string | null>(null);
+	let originalSource = $state(demoSource);
+	let savedSource = $state(demoSource);
+	let draft = $state(demoSource);
+	let editorOpen = $state(false);
+	let originalUrl = $state<string | null>(null);
+	let linkBase: string | null = null;
+	const sourceUrl = $derived(currentSource === originalSource ? originalUrl : null);
+	const filename = $derived(
+		ir.title
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '') || 'document'
+	);
+	const unsaved = $derived(draft !== savedSource);
+	let rememberStyle = $state(false);
 	let sourceLoadComplete = $state(false);
 
 	let activeTheme = $state<ThemeId>('editorial');
@@ -40,210 +68,156 @@
 	let sidebarOpen = $state(false);
 	let toast = $state<string | null>(null);
 
-	const COLOR_KEYS: (keyof ThemeColors)[] = [
-		'bg',
-		'bg-2',
-		'bg-3',
-		'text',
-		'text-soft',
-		'rule',
-		'rule-soft',
-		'accent',
-		'class1',
-		'class2',
-		'class3',
-		'class4'
-	];
-	const FONT_KEYS: (keyof ThemeTypography)[] = ['font-display', 'font-body', 'font-mono'];
-
-	$effect(() => {
-		preloadAllFonts();
+	// Keep both layouts on one section, including when opening a shared link.
+	beforeNavigate((navigation) => {
+		if (!unsaved || navigation.shallow) return;
+		if (navigation.willUnload || !confirm('Leave without downloading your Markdown edits?')) {
+			navigation.cancel();
+		}
 	});
 
-	// Restore from localStorage once on mount (no reactive deps → runs once)
-	$effect(() => {
-		if (typeof localStorage === 'undefined') return;
-		const stored = localStorage.getItem(STORAGE_KEY);
-		if (!stored) return;
-		const result = parseConfig(stored);
-		if (!result.ok) return;
-		activeTheme = result.config.theme;
-		colorOverrides = result.config.colorOverrides;
-		fontOverrides = result.config.fontOverrides;
-	});
+	function activateHash() {
+		// A second inline link can target the same page with only a new fragment.
+		if (window.location.hash.startsWith('#c=')) {
+			window.location.reload();
+			return;
+		}
+		let slug;
+		try {
+			slug = decodeURIComponent(window.location.hash.slice(1));
+		} catch {
+			return;
+		}
+		if (ir.tabs.some((tab) => tab.slug === slug)) activeSlug = slug;
+	}
 
-	// Load a doc from a deep link once on mount: `?c=` (inline gzip+base64url,
-	// rides in the URL) or `?url=` (fetch a public GitHub doc).
-	//
-	// A `?url=` load is an *embedded page*: the param is left in the address bar
-	// so the URL stays a shareable, reload-safe link — the in-browser GitHub
-	// fetch is what makes it work, so no server, DB, or auth is involved. An
-	// inline `?c=` load strips its (potentially huge) param to keep the address
-	// bar sane; the doc is self-contained in `ir` either way.
-	$effect(() => {
-		if (typeof window === 'undefined') return;
+	function restoreConfig() {
+		try {
+			const stored = localStorage.getItem(STORAGE_KEY);
+			if (!stored) return;
+			const result = parseConfig(stored);
+			if (!result.ok) return;
+			rememberStyle = true;
+			activeTheme = result.config.theme;
+			colorOverrides = result.config.colorOverrides;
+			fontOverrides = result.config.fontOverrides;
+		} catch {
+			// Some browsers throw even on access to localStorage.
+		}
+	}
+
+	// Opening a shared view should not overwrite the reader's saved preferences.
+	let initialStyle: string | undefined;
+	let uploaded = false;
+	onMount(() => {
+		restoreConfig();
 		const search = window.location.search;
-		// A shared link may pin a built-in theme via `?t=`. Apply it before the
-		// (async) doc load so it overrides the localStorage-restored theme above.
 		const params = new URLSearchParams(search);
-		const themeParam = params.get(THEME_PARAM);
-		if (isThemeId(themeParam)) activeTheme = themeParam;
-		// A shared link may also pin the view via `?l=` (doc | deck).
-		const layoutParam = params.get(LAYOUT_PARAM);
-		if (isLayoutId(layoutParam)) layout = layoutParam;
-		(async () => {
-			const inline = await readInlineParam(search);
-			if (inline !== null) return { md: inline, note: 'Loaded from link', keepUrl: false };
-			const remote = await readUrlParam(search);
-			if (remote !== null)
-				return { md: remote, note: 'Loaded — shareable link in your address bar', keepUrl: true };
-			return null;
-		})()
-			.then((res) => {
-				if (!res) return;
-				const parsed = parse(res.md);
-				const src = res.keepUrl ? getUrlParam(search) : null;
-				// A remote doc's relative links were authored against its repo tree —
-				// resolve them against the source URL before render (see remote/links).
-				if (src) rewriteRelativeLinks(parsed, src);
-				ir = parsed;
-				currentSource = res.md;
-				sourceUrl = src;
-				if (!res.keepUrl) {
-					// Drop the (potentially huge) inline `?c=` blob but keep `?t=` so
-					// the active theme stays reflected in the address bar.
-					const url = new URL(window.location.href);
-					url.searchParams.delete('c');
-					history.replaceState(null, '', url);
+		const fragment = new URLSearchParams(location.hash.slice(1));
+		const inlineFragment = location.hash.startsWith('#c=');
+		const theme = params.get(THEME_PARAM);
+		if (
+			isThemeId(theme) &&
+			(theme !== activeTheme || inlineFragment || params.has('c') || params.has('url'))
+		) {
+			setTheme(theme);
+		}
+		const view = params.get(LAYOUT_PARAM);
+		if (isLayoutId(view)) layout = view;
+
+		initialStyle = exportConfig(activeTheme, colorOverrides, fontOverrides);
+		let disposed = false;
+		async function loadDocument() {
+			try {
+				const inline = await readInlineParam(inlineFragment ? fragment.toString() : search);
+				const markdown = inline ?? (await readUrlParam(search));
+				if (markdown === null || uploaded || disposed) return;
+				const src = inline === null ? getUrlParam(search) : null;
+				loadSource(markdown, src, inlineFragment ? fragment.get('base') : src);
+				showToast(sizeWarning(ir) ?? (src ? 'Loaded from GitHub' : 'Loaded from link'));
+			} catch {
+				if (!uploaded && !disposed) showToast('Could not load the document from this link');
+			} finally {
+				if (!uploaded && !disposed) {
+					if (inlineFragment) {
+						const section = fragment.get('section');
+						if (section && ir.tabs.some((tab) => tab.slug === section)) activeSlug = section;
+					} else activateHash();
+					sourceLoadComplete = true;
 				}
-				showToast(sizeWarning(ir) ?? res.note);
-			})
-			.catch(() => showToast('Could not load the document from this link'))
-			.finally(() => (sourceLoadComplete = true));
-	});
-
-	function hashSlug(): string {
-		try {
-			return decodeURIComponent(window.location.hash.slice(1));
-		} catch {
-			return window.location.hash.slice(1);
+			}
 		}
-	}
-
-	function writeActiveHash() {
-		if (!activeSlug || !ir.tabs.some((tab) => tab.slug === activeSlug)) return;
-		if (hashSlug() === activeSlug) return;
-		const url = new URL(window.location.href);
-		url.hash = activeSlug;
-		history.replaceState(null, '', url);
-	}
-
-	// Keep tab navigation and the URL fragment in sync. Wait for the async
-	// ?c= / ?url= load to settle so a deep-link hash is matched against the
-	// requested document rather than being replaced while the demo is visible.
-	$effect(() => {
-		if (typeof window === 'undefined' || !sourceLoadComplete) return;
-		const tabs = ir.tabs;
-		const activateHash = () => {
-			const slug = hashSlug();
-			if (tabs.some((tab) => tab.slug === slug)) activeSlug = slug;
-			else writeActiveHash();
-		};
-		activateHash();
+		void loadDocument();
 		window.addEventListener('hashchange', activateHash);
-		return () => window.removeEventListener('hashchange', activateHash);
+		return () => {
+			disposed = true;
+			window.removeEventListener('hashchange', activateHash);
+		};
 	});
 
-	$effect(() => {
-		if (typeof window === 'undefined' || !sourceLoadComplete) return;
-		void activeSlug;
-		void ir;
-		writeActiveHash();
-	});
+	function setViewParams(url: URL) {
+		url.searchParams.set(THEME_PARAM, activeTheme);
+		if (layout === DEFAULT_LAYOUT) url.searchParams.delete(LAYOUT_PARAM);
+		else url.searchParams.set(LAYOUT_PARAM, layout);
+		url.hash = activeSlug;
+	}
 
-	// Reflect the active built-in theme in the address bar so swapping themes
-	// updates a live, shareable URL — not just the Copy-share-link button. Runs
-	// after the deep-link effect above, so an incoming `?t=` is read first.
+	// Wait for deep links before writing the fragment. Preserve live GitHub
+	// links, and remove the bulky inline payload after reading it.
 	$effect(() => {
-		if (typeof window === 'undefined') return;
-		const theme = activeTheme; // reactive dep
+		if (!sourceLoadComplete) return;
 		const url = new URL(window.location.href);
-		if (url.searchParams.get(THEME_PARAM) === theme) return;
-		url.searchParams.set(THEME_PARAM, theme);
-		history.replaceState(null, '', url);
+		url.searchParams.delete('c');
+		if (sourceUrl) url.searchParams.set('url', sourceUrl);
+		else url.searchParams.delete('url');
+		setViewParams(url);
+		if (url.href !== window.location.href) void goto(url, { shallow: true, replace: true });
 	});
 
-	// Reflect the active layout in the address bar (same mechanism as theme). The
-	// default `doc` is left implicit — only `?l=deck` is written, and the param is
-	// dropped when returning to doc, so existing links stay clean.
-	$effect(() => {
-		if (typeof window === 'undefined') return;
-		const l = layout; // reactive dep
-		const url = new URL(window.location.href);
-		if (l === DEFAULT_LAYOUT) {
-			if (!url.searchParams.has(LAYOUT_PARAM)) return;
-			url.searchParams.delete(LAYOUT_PARAM);
-		} else {
-			if (url.searchParams.get(LAYOUT_PARAM) === l) return;
-			url.searchParams.set(LAYOUT_PARAM, l);
-		}
-		history.replaceState(null, '', url);
-	});
-
-	// Persist on every change
-	$effect(() => {
-		if (typeof localStorage === 'undefined') return;
+	function toggleRemember(enabled: boolean) {
 		try {
-			localStorage.setItem(STORAGE_KEY, exportConfig(activeTheme, colorOverrides, fontOverrides));
+			if (enabled)
+				localStorage.setItem(STORAGE_KEY, exportConfig(activeTheme, colorOverrides, fontOverrides));
+			else localStorage.removeItem(STORAGE_KEY);
+			rememberStyle = enabled;
 		} catch {
-			// localStorage may be full or disabled — silently degrade
+			showToast('Could not update browser storage');
+		}
+	}
+
+	$effect(() => {
+		if (!rememberStyle) return;
+		try {
+			const nextStyle = exportConfig(activeTheme, colorOverrides, fontOverrides);
+			if (nextStyle === initialStyle) return;
+			initialStyle = undefined;
+			localStorage.setItem(STORAGE_KEY, nextStyle);
+		} catch {
+			// Keep rendering when browser storage is disabled or full.
 		}
 	});
 
 	$effect(() => {
-		applyTheme(activeTheme);
+		const style = document.documentElement.style;
+		const values = { ...colorOverrides, ...fontOverrides };
+		for (const [key, value] of Object.entries(values)) style.setProperty(`--${key}`, value);
+		return () => {
+			for (const key of Object.keys(values)) style.removeProperty(`--${key}`);
+		};
 	});
 
+	// Hidden sections need another measurement when they become visible.
+	let diagramsReady = Promise.resolve();
 	$effect(() => {
-		const root = document.documentElement;
-		for (const key of COLOR_KEYS) {
-			const v = colorOverrides[key];
-			if (v) root.style.setProperty(`--${key}`, v);
-			else root.style.removeProperty(`--${key}`);
-		}
-		for (const key of FONT_KEYS) {
-			const v = fontOverrides[key];
-			if (v) root.style.setProperty(`--${key}`, v);
-			else root.style.removeProperty(`--${key}`);
-		}
-	});
-
-	// Re-render mermaid whenever theme, class colors, IR, or active tab changes.
-	// Tab dep covers diagrams in initially-hidden panels: mermaid measures from
-	// the live DOM, so a panel that was display:none on first render produces
-	// 0-sized SVG. Re-running on slug change gives those panels a render pass
-	// while they're actually visible.
-	$effect(() => {
+		if (!sourceLoadComplete) return;
 		void ir;
 		void activeSlug;
-		void activeSlide;
 		void layout;
-		void activeTheme;
-		void colorOverrides.class1;
-		void colorOverrides.class2;
-		void colorOverrides.class3;
-		void colorOverrides.class4;
-		void colorOverrides.bg;
-		void colorOverrides.text;
-
-		const theme = themes[activeTheme];
-		const colors = { ...theme.tokens.colors, ...colorOverrides } as ThemeColors;
-		const textColor = colorOverrides.text ?? theme.tokens.colors.text;
-
-		// Wait for theme CSS + override style mutations to be applied first
-		requestAnimationFrame(() => {
-			renderMermaidAll(colors, textColor, theme.tokens.mode);
-		});
+		void editorOpen;
+		void fontOverrides;
+		const { tokens } = themes[activeTheme];
+		const colors = { ...tokens.colors, ...colorOverrides };
+		diagramsReady = renderMermaidAll(colors, colors.text, tokens.mode);
 	});
 
 	function setTheme(id: ThemeId) {
@@ -264,9 +238,13 @@
 		}, 2200);
 	}
 
-	function handleExportConfig() {
+	function handleExportConfig(name: string) {
 		const json = exportConfig(activeTheme, colorOverrides, fontOverrides);
-		const slug = activeTheme;
+		const slug =
+			name
+				.trim()
+				.replace(/[^\p{L}\p{N}_-]+/gu, '-')
+				.replace(/^-|-$/g, '') || activeTheme;
 		downloadFile(`md-converter-${slug}.config.json`, json, 'application/json');
 		showToast('Config downloaded');
 	}
@@ -303,52 +281,98 @@
 		return `Loaded — large doc (${flags.join(', ')}). Tab switches and theme changes may lag.`;
 	}
 
+	function loadSource(text: string, remote: string | null, base: string | null) {
+		const parsed = parse(text);
+		if (base) {
+			// A shared copy needs only a public file path to resolve relative media.
+			const url = new URL(validateRemoteUrl(base));
+			base = url.origin + url.pathname;
+			rewriteRelativeLinks(parsed, base);
+		}
+		ir = parsed;
+		activeSlug = parsed.tabs[0].slug;
+		originalSource = currentSource = savedSource = draft = text;
+		originalUrl = remote;
+		linkBase = base;
+	}
+
+	function applyEdit(text: string, line: number) {
+		const parsed = parse(text);
+		// A GitHub edit is a local copy. Resolve relative media against the
+		// original repository, but never share the unedited URL for this draft.
+		if (linkBase) rewriteRelativeLinks(parsed, linkBase);
+		const section = parsed.tabs.findLast((tab) => (tab.sourceLine ?? 0) <= line);
+		activeSlug = section?.slug ?? parsed.tabs[0].slug;
+		ir = parsed;
+		currentSource = text;
+	}
+
+	async function closeEditor() {
+		editorOpen = false;
+		await tick();
+		document.querySelector<HTMLButtonElement>('.edit-toggle')?.focus({ preventScroll: true });
+	}
+
 	async function handleUploadMd() {
 		const text = await pickFile('text/markdown,.md,.markdown');
 		if (!text) return;
+		if (unsaved && !confirm('Replace your current Markdown without downloading the edits?')) return;
 		try {
-			ir = parse(text);
-			currentSource = text;
-			sourceUrl = null;
-			// A locally-uploaded doc no longer lives at the address-bar URL — clear any
-			// retained ?url= so the link can't be shared as if it points at this file.
-			history.replaceState(null, '', window.location.pathname + window.location.hash);
+			loadSource(text, null, null);
+			uploaded = true;
+			sourceLoadComplete = true;
 			showToast(sizeWarning(ir) ?? 'Markdown loaded');
 		} catch (err) {
 			showToast(`Parse failed: ${(err as Error).message}`);
 		}
 	}
 
-	// Build a shareable link for the current doc and copy it — no server, DB, or
-	// auth. A GitHub-sourced doc shares as a tidy `?url=` link (reflects the live
-	// source); anything else (demo, upload, inline) is embedded in a `?c=` link so
-	// the doc rides entirely in the URL.
+	// Inline documents live in the fragment so their content stays out of
+	// HTTP request URLs. Older ?c= links still load via readInlineParam.
 	async function handleCopyShareLink() {
 		try {
-			const origin = window.location.origin;
-			// Carry the active layout too, so the link reproduces the view. Default
-			// `doc` is left implicit to keep links clean.
-			const layoutSuffix = layout === DEFAULT_LAYOUT ? '' : `&${LAYOUT_PARAM}=${layout}`;
-			let link: string;
-			if (sourceUrl) {
-				link = `${origin}/?url=${sourceUrl}&${THEME_PARAM}=${activeTheme}${layoutSuffix}`;
-			} else {
-				link = `${origin}/?c=${await encodeInline(currentSource)}&${THEME_PARAM}=${activeTheme}${layoutSuffix}`;
-				if (link.length > 16000) {
-					showToast(
-						'Doc too large for a copy link — host it on public GitHub and share the ?url= form.'
-					);
-					return;
-				}
+			const url = new URL(window.location.pathname, window.location.origin);
+			setViewParams(url);
+			if (sourceUrl) url.searchParams.set('url', sourceUrl);
+			else {
+				const fragment = new URLSearchParams({
+					c: await encodeInline(currentSource),
+					section: activeSlug
+				});
+				if (linkBase) fragment.set('base', linkBase);
+				url.hash = fragment.toString();
 			}
-			await navigator.clipboard.writeText(link);
+			if (url.href.length > 16000) {
+				showToast(
+					'Doc too large for a copy link. Host it on public GitHub and share a GitHub link.'
+				);
+				return;
+			}
+			await navigator.clipboard.writeText(url.href);
 			showToast('Share link copied');
 		} catch {
 			showToast('Could not copy the link');
 		}
 	}
 
-	function handleExportHtml() {
+	async function waitForDiagrams() {
+		await tick();
+		let pending;
+		do {
+			pending = diagramsReady;
+			await pending;
+		} while (pending !== diagramsReady);
+	}
+
+	async function handlePrint() {
+		sidebarOpen = false;
+		await waitForDiagrams();
+		await document.fonts.ready;
+		window.print();
+	}
+
+	async function handleExportHtml() {
+		await waitForDiagrams();
 		const root = document.querySelector(layout === 'deck' ? '.deck-root' : '.layout');
 		if (!root) {
 			showToast('Nothing to export');
@@ -362,23 +386,27 @@
 			layoutHtml: root.outerHTML,
 			layout
 		});
-		const filename =
-			ir.title
-				.toLowerCase()
-				.replace(/[^a-z0-9]+/g, '-')
-				.replace(/^-|-$/g, '') || 'document';
 		downloadFile(`${filename}.html`, html, 'text/html');
 		showToast('HTML exported');
 	}
 
 	const SITE_TITLE = 'md-converter – Themed Markdown to Styled, Shareable HTML';
 	const SITE_DESCRIPTION =
-		'Turn Markdown into a styled, shareable HTML document in your browser. Nine themes, live color and type controls, share links and standalone HTML export. Free and open source.';
+		'Turn Markdown into a styled, shareable HTML document in your browser. Choose a light or dark theme, adjust colors and fonts, then share a link or export HTML. Free and open source.';
 	const SITE_JSON_LD =
-		'{"@context":"https://schema.org","@type":"SoftwareApplication","@id":"https://md-converter.designs-os.com/#app","name":"md-converter","url":"https://md-converter.designs-os.com/","description":"A free, open-source web app that renders themed Markdown into styled, shareable HTML, with nine themes, share links and standalone HTML export.","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"screenshot":"https://md-converter.designs-os.com/og-image.png","sameAs":"https://github.com/jedbjorn/md-converter","publisher":{"@type":"Organization","@id":"https://designs-os.com/#org","name":"Designs/OS","url":"https://designs-os.com/"}}';
+		'{"@context":"https://schema.org","@type":"SoftwareApplication","@id":"https://md-converter.designs-os.com/#app","name":"md-converter","url":"https://md-converter.designs-os.com/","description":"A free, open-source web app that renders themed Markdown into styled, shareable HTML, with light and dark themes, share links and standalone HTML export.","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"screenshot":"https://md-converter.designs-os.com/og-image.png","sameAs":"https://github.com/jedbjorn/md-converter","publisher":{"@type":"Organization","@id":"https://designs-os.com/#org","name":"Designs/OS","url":"https://designs-os.com/"}}';
 </script>
 
 <svelte:head>
+	<!-- Only bundled stylesheets are inserted here. User values use setProperty. -->
+	{@html `<style>@media screen { ${baseCss}\n${deckCss} }</style>`}
+	{@html `<style id="md-theme">${themes[activeTheme].css}</style>`}
+	{@html `<style>${printCss}</style>`}
+	{#each fontStylesheets as href (href)}
+		{#if sidebarOpen || themes[activeTheme].tokens.fontsHref === href || Object.keys(fontOverrides).length}
+			<link rel="stylesheet" {href} />
+		{/if}
+	{/each}
 	<!-- The demo is what search engines see, so it carries the app's own title;
 	     a loaded document shows its title instead. -->
 	<title>{currentSource === demoSource ? SITE_TITLE : `${ir.title} · md-converter`}</title>
@@ -401,13 +429,44 @@
 	{@html `<script type="application/ld+json">${SITE_JSON_LD}</` + `script>`}
 </svelte:head>
 
-{#if layout === 'deck'}
-	<DeckLayout {ir} bind:active={activeSlide} />
-{:else}
-	<DocLayout {ir} bind:activeSlug />
-{/if}
+<div class="workspace">
+	{#if editorOpen}
+		<MarkdownEditor
+			source={currentSource}
+			sectionLine={ir.tabs[activeSlide]?.sourceLine ?? 0}
+			{filename}
+			apply={applyEdit}
+			onClose={closeEditor}
+			onDraft={(text) => (draft = text)}
+			onDownload={(text) => {
+				savedSource = text;
+				showToast('Markdown downloaded');
+			}}
+		/>
+	{/if}
+	<!-- A local link to another GitHub document needs a fresh source load. -->
+	<div
+		data-sveltekit-reload
+		class="preview"
+		class:styling={sidebarOpen}
+		class:split={editorOpen}
+		class:presenting={layout === 'deck'}
+	>
+		{#if layout === 'deck'}
+			<DeckLayout {ir} bind:active={() => activeSlide, selectSlide} />
+		{:else}
+			<DocLayout {ir} bind:activeSlug />
+		{/if}
+	</div>
+</div>
 
 <StyleSidebar
+	{editorOpen}
+	{sourceLoadComplete}
+	{rememberStyle}
+	onRemember={toggleRemember}
+	onEdit={() => (editorOpen = true)}
+	onPrint={handlePrint}
 	bind:themeId={activeTheme}
 	bind:layout
 	onLayoutChange={(l) => (layout = l)}
@@ -422,6 +481,8 @@
 	onExportHtml={handleExportHtml}
 	onDownloadGuide={handleDownloadSkill}
 	onUploadMd={handleUploadMd}
+	onDownloadSample={() => downloadFile('starter.md', demoSource, 'text/markdown')}
+	remote={!!sourceUrl}
 	onCopyShareLink={handleCopyShareLink}
 />
 
@@ -429,13 +490,144 @@
 	<div class="toast" role="status">{toast}</div>
 {/if}
 
-<svelte:window
-	onkeydown={(e) => {
-		if (e.key === 'Escape') sidebarOpen = false;
-	}}
-/>
-
 <style>
+	@media screen and (min-width: 1200px) {
+		.styling {
+			margin-right: 360px;
+		}
+	}
+	@media screen and (max-width: 900px) {
+		.preview :global(.layout > .sidebar .brand) {
+			padding-right: 10rem;
+			min-height: 3.5rem;
+			overflow-wrap: anywhere;
+		}
+		.preview :global(.deck .deck-brand) {
+			align-self: flex-start;
+			text-align: left;
+			max-width: calc(100% - 9rem);
+			overflow-wrap: anywhere;
+		}
+	}
+	@media screen {
+		.workspace {
+			--editor-width: clamp(380px, 36vw, 600px);
+			--editor-height: 48dvh;
+		}
+		.split {
+			margin-left: var(--editor-width);
+		}
+		.split.presenting {
+			position: relative;
+			height: 100dvh;
+			overflow: hidden;
+			/* Contain fixed deck controls and slides in the preview pane. */
+			transform: translateZ(0);
+		}
+		.split :global(.deck .deck-brand) {
+			align-self: center;
+			text-align: center;
+			max-width: 100%;
+		}
+		.split :global(.sidebar > .md-graphics) {
+			display: none;
+		}
+		.split :global(.tab-panel > .md-graphics) {
+			display: flex;
+			margin: 0 auto 1.4rem;
+			max-width: 32rem;
+		}
+		.split :global(.layout.layout) {
+			display: flex;
+			flex-direction: column;
+		}
+		.split :global(.layout > .sidebar) {
+			position: sticky;
+			top: 0;
+			z-index: 10;
+			height: auto;
+			overflow: visible;
+			padding: 0;
+			border-right: 0;
+			border-bottom: 1px solid var(--rule-soft);
+		}
+		.split :global(.layout > .sidebar .brand) {
+			padding: 0.85rem 1.25rem;
+			min-height: 0;
+			margin: 0;
+		}
+		.split :global(.brand-name) {
+			font-size: 1.35rem;
+		}
+		.split :global(.brand-name::before) {
+			display: none;
+		}
+		.split :global(.layout > .sidebar .tab-nav) {
+			display: flex;
+			overflow-x: auto;
+			margin: 0;
+		}
+		.split :global(.layout > .sidebar .tab-nav li) {
+			flex-shrink: 0;
+			margin: 0;
+		}
+		.split :global(.layout > .sidebar .tab-nav button) {
+			white-space: nowrap;
+			padding: 0.75rem 1.1rem;
+		}
+		.split :global(.layout .main) {
+			padding: 2rem clamp(1.25rem, 3vw, 3rem);
+		}
+		.split :global(.doc-tab-heading) {
+			font-size: clamp(2rem, 4vw, 3.2rem);
+		}
+	}
+	@media screen and (max-width: 760px) {
+		.preview:not(.split) :global(.deck .deck-head) {
+			justify-content: flex-start;
+			padding-top: 1.15rem;
+			gap: 1.45rem;
+		}
+		.preview:not(.split) :global(.deck .deck-brand) {
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			margin: 0;
+		}
+		.split,
+		.split.presenting {
+			margin-left: 0;
+			height: calc(100dvh - var(--editor-height));
+			overflow: auto;
+		}
+		.split :global(.layout.layout) {
+			min-height: 100%;
+		}
+		.split :global(.layout .main) {
+			padding-top: 1.1rem;
+		}
+		.split :global(.layout > .sidebar .brand) {
+			display: none;
+		}
+		.split :global(.deck .deck-brand) {
+			display: none;
+		}
+		.preview :global(.deck .deck-head:has(.md-graphics)) {
+			gap: 0;
+		}
+		.split :global(.deck .slide:has(.md-graphics)) {
+			--deck-title-h: 6rem;
+		}
+		.split :global(.deck .md-graphics picture img) {
+			max-height: 2.4rem;
+		}
+		.split :global(.deck .slide) {
+			--deck-title-h: 4.5rem;
+		}
+		.split :global(.deck .deck-heading) {
+			margin: 0;
+		}
+	}
 	.toast {
 		position: fixed;
 		bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
@@ -446,6 +638,10 @@
 		padding: 0.6rem 1.2rem;
 		border-radius: 4px;
 		z-index: 300;
+		max-width: min(90vw, 36rem);
+		width: max-content;
+		overflow-wrap: anywhere;
+		pointer-events: none;
 		font:
 			500 13px ui-sans-serif,
 			system-ui,

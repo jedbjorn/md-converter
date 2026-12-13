@@ -35,17 +35,17 @@ Prompt AI :::class1 -> Generate markdown :::class2 -> Upload to converter :::cla
 
 ```stats
 :::class1
-value: 5
+value: 14
 label: Bundled themes
-description: Editorial, Bauhaus, Terminal, Atelier, Dossier
+description: Nine light and five dark
 :::class2
 value: 12
 label: Color tokens
 description: Per theme, editable in sidebar
 :::class3
-value: 40
-label: Vitest cases
-description: Parser + renderer + config
+value: 2
+label: Layouts
+description: Doc and Deck
 :::class4
 value: 14
 label: Markdown constructs
@@ -139,7 +139,7 @@ Element-level: `.callout.callout-classN`, `.stats > .stat-card.classN`, `.linear
 
 ## Themes
 
-Five themes ship. Each is a `styles.css` + `tokens.json` under `src/themes/<id>/`.
+Each theme is a `styles.css` + `tokens.json` under `src/themes/<id>/`.
 
 ### Bundled themes
 
@@ -162,7 +162,7 @@ label: Dark · architectural
 description: Cormorant Garamond + Manrope
 ```
 
-Plus **Dossier** — dark, quiet-technical-warm, Fraunces italic numerals, derived from the alt-style reference doc in `docs/spec/templates/alternate style/`.
+Additional light themes include **Drafting**, **Canopy**, **Sorbet**, **Riviera**, **Risograph**, **Almanac** and **Manuscript**. Dark choices also include **Dossier**, **Neon Grid** and **Exposé**.
 
 ### Token schema
 
@@ -172,7 +172,7 @@ CSS variable names are kebab-case, matching the JSON keys 1:1. Colors: `bg`, `bg
 
 1. Create `src/themes/<id>/styles.css` against the canonical class skeleton
 2. Create `src/themes/<id>/tokens.json`
-3. Register in `src/lib/themes/index.ts` and add the id to `ThemeId`
+3. Add the id to `themeIds` in `src/lib/themes/types.ts`
 
 No changes to parser or renderer.
 
@@ -182,7 +182,7 @@ A right-edge slide-in panel toggled by a floating **Style** button (Esc closes).
 
 ### Controls
 
-- **Theme** — 5 swatches with active state
+- **Theme** — font and color previews with light and dark filters
 - **Colors** — one row per canonical token (12). Native picker + hex input in sync, per-row reset arrow
 - **Typography** — 3 font fields. Grouped `<select>` over curated faces + `Custom…` text input
 
@@ -229,22 +229,22 @@ The skill body is ~700 tokens including a minimal example. Just syntax rules, wh
 ### Implemented (MVP)
 
 - [x] Live markdown rendering with theme switching
-- [x] Five bundled themes
+- [x] Light and dark themes
 - [x] Style sidebar — 12 colors + 3 fonts, all live
 - [x] Config export / import (JSON)
 - [x] HTML export (self-contained, mermaid pre-rendered to inline SVG)
 - [x] Markdown upload via system file picker
 - [x] Skill download for AI
-- [x] localStorage persistence
+- [x] Optional storage for one style and named JSON files for additional styles
+- [x] Live Markdown editing, preview, revert and download
+- [x] Print and PDF layouts for documents and slide decks
+- [x] Contrast ratios for text, secondary text and accent on the main background
 
 ### Deferred
 
 - [ ] Drag-and-drop upload (file picker only for now)
-- [ ] Inline markdown editing in the app
 - [ ] Multi-document projects
 - [ ] URL-based config sharing
-- [ ] Print stylesheet variants
-- [ ] Accessibility audit (WCAG AA contrast on custom configs)
 - [ ] Image captions (italic line → `<figcaption>`)
 - [ ] Size sliders in sidebar (needs themes refactored to `--size-*` vars)
 - [ ] Spec-validation of AI output
@@ -269,7 +269,7 @@ The skill body is ~700 tokens including a minimal example. Just syntax rules, wh
 3. Injects a `classDef` preamble binding `class1`–`class4` to active theme colors
 4. Calls `mermaid.run()` — replaces source with inline SVG
 
-Re-fires on theme + class-color + IR changes via Svelte `$effect`, deferred with `requestAnimationFrame` so the CSS swap lands first.
+Re-fires on theme + class-color + IR changes via Svelte `$effect`, with rendering serialized to avoid overlapping updates.
 
 ### HTML export
 
@@ -282,7 +282,7 @@ Exported HTML is fully self-contained:
 
 ### State persistence
 
-Active theme + color overrides + font overrides persist to `localStorage` under `md-converter-config-v1`, same JSON shape as config export. Restore once on mount; save on every change. Try/catch so a full or disabled localStorage degrades silently.
+The app reads a saved style from `md-converter-config-v1` in localStorage. Remembering styles starts off unless an existing config is restored. Turning the option off removes the entry. The config has the same shape as exported JSON. Markdown drafts stay in memory. Users can download their source before leaving.
 
 ## Status
 

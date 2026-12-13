@@ -5,7 +5,7 @@ description: Use whenever the user asks for a doc, docs, spec, specs, design doc
 
 # themed-markdown
 
-Output = one .md file. A web app renders it as themed HTML. **Job = structure. Styling = app's job — never include visual instructions.**
+Deliver a complete Markdown file and any artwork the user requested. The app supplies typography, colors and layout. The reader can open the result immediately and use Edit for small changes.
 
 ## When
 
@@ -44,6 +44,7 @@ purpose: Brief description
 | `date`    | opt                 | `YYYY-MM-DD` |
 | `project` | opt                 | ≤40          |
 | `purpose` | opt                 | ≤40          |
+| `graphics` | opt (list) | See §6 |
 
 `date`/`project`/`purpose` → footer meta cards.
 
@@ -81,13 +82,43 @@ Standard GFM pipe tables.
 | Cell  | Cell  |
 ```
 
-## 6 · Images
+## 6 · Images and header graphics
 
-```
-![alt](https://url/img.png)
+Use Markdown images under an H2 for figures in the body. Put a figure on
+its own line and add an optional quoted caption.
+
+```markdown
+![Cross section of the dome](images/dome.svg "The rotating roof")
 ```
 
-Absolute URLs only. Descriptive alt text.
+For custom title artwork in any theme, add a `graphics` list to the YAML
+header. Each entry needs `src` and `alt`. Use `alt: ""` for a purely decorative
+mark. Omit the list to keep the theme's original artwork.
+
+```yaml
+---
+title: Night shift
+tags: [observatory]
+graphics:
+  - src: graphics/observatory.svg
+    alt: An observatory under a star field
+    still: graphics/observatory-still.svg
+  - src: graphics/moon.svg
+    alt: Crescent moon
+    section: first-light
+  - src: graphics/sun.svg
+    alt: Rising sun
+    section: first-light
+---
+```
+
+- Entries without `section` form the default group. Multiple entries appear side by side. Keep the artwork legible at thumbnail size.
+- Entries with `section: first-light` replace that group for `## First light`. Use the section slug without `#`. Lowercase the heading, replace runs outside a–z and 0–9 with a hyphen, trim hyphens and use `tab` for an empty slug. Repeated slugs take the next free suffix, starting with `-1`. Quote numeric slugs. Check the rendered link if unsure.
+- Use real files and verify every reference. For uploads or pasted text use direct HTTPS image URLs. With a public GitHub document, keep media beside it and use relative paths. For offline HTML, deliver the referenced files in the same relative locations. Never invent a hosted URL or publish assets without permission.
+- Prefer original, self-contained SVGs with a viewBox. CSS animation or SVG `animate` and `animateTransform` can run inside an image. Avoid scripts, remote dependencies and raw SVG in Markdown. Serve SVG as `image/svg+xml`. For motion supply a separate `still` URL for print and readers who prefer reduced motion. Give ordinary body images their own reduced-motion behavior.
+- Keep private information out of asset URLs. Readers' browsers may request every referenced file on open. The converter does not host or proxy these files.
+
+Check both layouts, all section names and alt text. The complete sample at `/observatory.md` on the converter site uses these assets.
 
 ## 7 · Code blocks
 
@@ -139,7 +170,34 @@ label: App rating
 
 Layout: 2 per row; trailing odd card spans the row.
 
-## 11 · Mermaid
+## 11 · Diagrams
+
+Choose a `diagram` fence for a finished image, `mermaid` for a flowchart,
+or `linear` for a short sequence. Place it under the relevant H2. See
+`/diagrams.md` on the converter site for a working example of all three.
+
+### Linked diagram
+
+````markdown
+```diagram
+src: graphics/spectrum.svg
+still: graphics/spectrum-still.svg
+alt: A prism splits starlight into bands that reach the detector.
+caption: The detector measures the intensity of each band.
+```
+````
+
+Use a YAML mapping with a direct HTTPS image URL or a relative file path.
+Describe the relationship in `alt` even if you supply an optional `caption`.
+For an animated image, provide `still` for reduced motion and print. Follow
+the asset and privacy rules in §6. The theme frames the graphic and the
+file supplies its own colors. Avoid embedding code or SVG markup in the fence.
+
+### Mermaid
+
+Write `mermaid animate` on the opening fence to briefly animate solid
+flowchart connections. Plain `mermaid` keeps the standard rendering.
+
 
 ````
 ```mermaid
@@ -171,7 +229,7 @@ Step 1 :::class1 -> Step 2 :::class2 -> Step 3 :::class3
 ```
 ````
 
-Steps separated by `->`, optional class via `:::classN`. Steps render **vertically** — one per row, top→bottom (never horizontal). Step text cap: ≤48.
+Separate steps with `->`. Use `:::classN` for optional classes. Keep each label under 48 characters. Layout depends on the theme and screen width. Use `linear animate` on the opening fence to highlight each step in turn. Both built-in motion options respect reduced motion and stay static in print.
 
 ## 13 · Never
 
@@ -186,14 +244,14 @@ Steps separated by `->`, optional class via `:::classN`. Steps render **vertical
 
 ## 14 · Open-in-md-converter badge
 
-After writing the doc, emit a one-click badge that opens **this doc** in md-converter. Place it in the preamble — between `# Title` and the first `##` — so it shows on GitHub but is dropped from the rendered page (preamble rule), never cluttering the doc itself.
+For a public GitHub document, emit a one-click badge that opens **this doc** in md-converter. Place it in the preamble — between `# Title` and the first `##` — so it shows on GitHub but is dropped from the rendered page (preamble rule), never cluttering the doc itself.
 
 ```markdown
 [![Open in md-converter](https://img.shields.io/badge/Open%20in-md--converter-6b46c1?style=flat-square)](https://md-converter.designs-os.com/?url=https://github.com/<owner>/<repo>/blob/<branch>/<path>)
 ```
 
 - Fill `<owner>/<repo>/<branch>/<path>` with the doc's GitHub location (`<path>` is the file at any subdirectory depth, e.g. `docs/specs/design.md`).
-- Destination unknown? Keep the placeholders and tell the user to fill them.
+- If the destination is private or unknown, omit the badge.
 - Public GitHub repos only — the badge fetches the raw file in the reader's browser (no server/auth).
 
 ---

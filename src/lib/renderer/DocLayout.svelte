@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { groupGraphics } from '../parser/graphics';
+	import { navigationIndex, revealSection } from './navigation.js';
 	import type { IR } from '../parser/types';
 	import Sidebar from './Sidebar.svelte';
 	import TabPanel from './TabPanel.svelte';
@@ -21,39 +23,44 @@
 		}
 	});
 
-	// Up/Down step through tabs (parity with the deck's Left/Right). Clamped — a
-	// document has a top and a bottom, unlike the deck's circular dial.
-	function move(delta: number) {
-		const i = ir.tabs.findIndex((t) => t.slug === activeSlug);
-		const cur = i < 0 ? 0 : i;
-		const next = Math.max(0, Math.min(ir.tabs.length - 1, cur + delta));
-		activeSlug = ir.tabs[next]?.slug ?? activeSlug;
-	}
+	const groups = $derived(groupGraphics(ir.frontmatter.graphics));
 
-	function onKeydown(e: KeyboardEvent) {
-		const t = e.target as HTMLElement | null;
-		if (t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
-		if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-			move(1);
-			e.preventDefault();
-		} else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-			move(-1);
-			e.preventDefault();
-		} else if (e.key === 'Home') {
-			activeSlug = ir.tabs[0]?.slug ?? activeSlug;
-		} else if (e.key === 'End') {
-			activeSlug = ir.tabs[ir.tabs.length - 1]?.slug ?? activeSlug;
-		}
+	// Updating text within a section should preserve the reader's scroll.
+	$effect(() => {
+		void activeSlug;
+		revealSection();
+		document.querySelector('.preview.split')?.scrollTo(0, 0);
+	});
+
+	function onKeydown(event: KeyboardEvent) {
+		const current = Math.max(
+			0,
+			ir.tabs.findIndex((tab) => tab.slug === activeSlug)
+		);
+		const next = navigationIndex(event, false, current, ir.tabs.length);
+		if (next !== undefined) activeSlug = ir.tabs[next].slug;
 	}
 </script>
 
 <svelte:window onkeydown={onKeydown} />
 
 <div class="layout">
-	<Sidebar title={ir.title} tabs={ir.tabs} {activeSlug} onSelect={(s) => (activeSlug = s)} />
+	<Sidebar
+		title={ir.title}
+		{groups}
+		tabs={ir.tabs}
+		{activeSlug}
+		onSelect={(s) => (activeSlug = s)}
+	/>
 	<main class="main">
 		{#each ir.tabs as tab, i (tab.slug)}
-			<TabPanel {tab} index={i} isActive={tab.slug === activeSlug} isFirst={i === 0} />
+			<TabPanel
+				{tab}
+				graphics={groups.get(tab.slug) ?? groups.get('') ?? []}
+				index={i}
+				isActive={tab.slug === activeSlug}
+				isFirst={i === 0}
+			/>
 		{/each}
 		<DocFooter frontmatter={ir.frontmatter} />
 	</main>

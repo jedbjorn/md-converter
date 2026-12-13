@@ -108,3 +108,38 @@ describe('parseConfig — filters unknown keys', () => {
 		expect(r.config.colorOverrides).toEqual({});
 	});
 });
+
+describe('style override validation', () => {
+	it('keeps valid hex and quoted or unquoted font families when dropping malformed values', () => {
+		const result = parseConfig(
+			JSON.stringify({
+				version: 1,
+				theme: 'editorial',
+				colorOverrides: {
+					accent: '#AaB',
+					text: '#12345678',
+					bg: '#abc; bad: value',
+					rule: 'url(example)'
+				},
+				fontOverrides: {
+					'font-body': '"Noto Sans 日本語", Source Serif 4, sans-serif',
+					'font-display': '</style>',
+					'font-mono': 'monospace; bad: value'
+				}
+			})
+		);
+		expect(result).toEqual({
+			ok: true,
+			config: {
+				version: 1,
+				theme: 'editorial',
+				colorOverrides: { accent: '#AaB', text: '#12345678' },
+				fontOverrides: { 'font-body': '"Noto Sans 日本語", Source Serif 4, sans-serif' }
+			}
+		});
+	});
+
+	it('returns an error for malformed fields even if they shadow object methods', () => {
+		expect(parseConfig('{"version":1,"theme":{"toString":1}}').ok).toBe(false);
+	});
+});

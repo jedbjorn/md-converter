@@ -8,3 +8,18 @@ bun.lockb
 # Miscellaneous
 /static/
 LICENSE
+
+# Subfloor owns these files and recreates the engine during visual QA.
+/.sc-state/
+/.super-coder/
+/.subfloor-source/
+/.github/workflows/subfloor-visual-qa.yml
+/gallery/
+
+# Archived design references and literal Markdown examples are input data.
+/docs/spec/templates/
+/docs/spec/themed-markdown.skill.md
+/docs/themed-examples/
+/src/lib/fixtures/
+
+/previews/

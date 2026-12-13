@@ -20,9 +20,12 @@ export function parseLinear(src: string): LinearStep[] {
 export function linearPlugin(md: MarkdownIt): void {
 	md.core.ruler.after('block', 'linear-fence', (state) => {
 		for (const t of state.tokens) {
-			if (t.type !== 'fence' || t.info.trim() !== 'linear') continue;
+			if (t.type !== 'fence') continue;
+			const info = t.info.trim();
+			const animate = info === 'linear animate';
+			if (info !== 'linear' && !animate) continue;
 			t.type = 'linear_block';
-			t.meta = { steps: parseLinear(t.content) };
+			t.meta = { animate, steps: parseLinear(t.content) };
 		}
 		return true;
 	});

@@ -1,5 +1,5 @@
 <script>
-	import '$lib/styles/legal.css';
+	import '#lib/styles/legal.css';
 </script>
 
 <svelte:head>
@@ -11,24 +11,26 @@
 	<header>
 		<a href="/" class="back">← Back to app</a>
 		<h1>Terms of Service</h1>
-		<p class="meta">Effective date: 26 May 2026 · Last reviewed: 11 November 2026</p>
+		<p class="meta">Effective date: 26 May 2026 · Last reviewed: 13 December 2026</p>
 	</header>
 
 	<section>
 		<h2>1. Acceptance</h2>
 		<p>
-			By using <code>md-converter.designs-os.com</code> (the "Service") you agree to
-			these Terms of Service. If you do not agree, please do not use the Service. The
-			Service is operated by <strong>Designs-OS</strong> ("we", "us").
+			By using <code>md-converter.designs-os.com</code> (the "Service") you agree to these Terms of
+			Service. If you do not agree, please do not use the Service. The Service is operated by
+			<strong>Designs-OS</strong> ("we", "us").
 		</p>
 	</section>
 
 	<section>
 		<h2>2. Description of the Service</h2>
 		<p>
-			The Service is a free, browser-based utility that converts Markdown into styled
-			HTML using one of several visual themes. All conversion happens locally in your
-			browser. No content you supply is transmitted to or stored by us. See the
+			The Service is a free, browser-based utility that converts Markdown into styled HTML using one
+			of several visual themes. All conversion happens locally in your browser. The hosting provider
+			receives the requested path and query string. Browsers omit the URL fragment after <code
+				>#</code
+			>. See the
 			<a href="/privacy">Privacy Policy</a> for details.
 		</p>
 	</section>
@@ -36,10 +38,9 @@
 	<section>
 		<h2>3. Your content</h2>
 		<p>
-			You retain all rights, title, and interest in the Markdown, configuration, and
-			exported HTML you produce with the Service. We claim no licence to your content,
-			because we never see it. You are solely responsible for the content you process
-			and for ensuring you have the right to do so.
+			You retain all rights, title, and interest in the Markdown, configuration, and exported HTML
+			you produce with the Service. We claim no licence to your content. You are solely responsible
+			for the content you process and for ensuring you have the right to do so.
 		</p>
 	</section>
 
@@ -48,7 +49,9 @@
 		<p>You agree not to:</p>
 		<ul>
 			<li>Use the Service in violation of any applicable law or third-party rights.</li>
-			<li>Attempt to disrupt, overload, or compromise the Service or its hosting infrastructure.</li>
+			<li>
+				Attempt to disrupt, overload, or compromise the Service or its hosting infrastructure.
+			</li>
 			<li>Misrepresent the Service or pass off its output as endorsed by us.</li>
 		</ul>
 	</section>
@@ -56,44 +59,44 @@
 	<section>
 		<h2>5. Availability and changes</h2>
 		<p>
-			The Service is provided on a best-effort basis. We may modify, suspend, or
-			discontinue any part of it at any time, with or without notice. We may also
-			update these Terms; the current version is always reachable at
-			<code>/terms</code> and material changes will be reflected by updating the
-			"Last reviewed" date above. Continued use after a change constitutes acceptance.
+			The Service is provided on a best-effort basis. We may modify, suspend, or discontinue any
+			part of it at any time, with or without notice. We may also update these Terms; the current
+			version is always reachable at
+			<code>/terms</code> and material changes will be reflected by updating the "Last reviewed" date
+			above. Continued use after a change constitutes acceptance.
 		</p>
 	</section>
 
 	<section>
 		<h2>6. Disclaimer of warranties</h2>
 		<p>
-			The Service is provided <strong>"as is" and "as available"</strong>, without
-			warranty of any kind, express or implied, including but not limited to warranties
-			of merchantability, fitness for a particular purpose, accuracy, or
-			non-infringement. We do not warrant that the Service will be uninterrupted,
-			error-free, or that the output will meet your requirements.
+			The Service is provided <strong>"as is" and "as available"</strong>, without warranty of any
+			kind, express or implied, including but not limited to warranties of merchantability, fitness
+			for a particular purpose, accuracy, or non-infringement. We do not warrant that the Service
+			will be uninterrupted, error-free, or that the output will meet your requirements.
 		</p>
 	</section>
 
 	<section>
 		<h2>7. Limitation of liability</h2>
 		<p>
-			To the maximum extent permitted by applicable law, in no event shall Designs-OS,
-			its maintainers, or its contributors be liable for any indirect, incidental,
-			special, consequential, or punitive damages, or for any loss of data, profits, or
-			goodwill, arising out of or in connection with your use of the Service. Where
-			liability cannot be excluded under mandatory law (including consumer-protection
-			law), it is limited to the minimum extent permitted by that law.
+			To the maximum extent permitted by applicable law, in no event shall Designs-OS, its
+			maintainers, or its contributors be liable for any indirect, incidental, special,
+			consequential, or punitive damages, or for any loss of data, profits, or goodwill, arising out
+			of or in connection with your use of the Service. Where liability cannot be excluded under
+			mandatory law (including consumer-protection law), it is limited to the minimum extent
+			permitted by that law.
 		</p>
 	</section>
 
 	<section>
 		<h2>8. Third-party services</h2>
 		<p>
-			The Service is delivered via Cloudflare and loads typefaces from Google Fonts.
-			Your interaction with those providers is governed by their respective terms and
-			privacy policies. We are not responsible for the practices of third-party
-			providers; see the <a href="/privacy">Privacy Policy</a> for an overview.
+			The Service is delivered via Cloudflare and loads typefaces from Google Fonts. Your
+			interaction with those providers is governed by their respective terms and privacy policies.
+			We are not responsible for the practices of third-party providers; see the <a href="/privacy"
+				>Privacy Policy</a
+			> for an overview.
 		</p>
 	</section>
 
@@ -102,7 +105,8 @@
 		<p>
 			Questions about these Terms can be raised via the project issue tracker at
 			<a href="https://github.com/jedbjorn/md-converter/issues" rel="noopener">
-				github.com/jedbjorn/md-converter/issues</a>.
+				github.com/jedbjorn/md-converter/issues</a
+			>.
 		</p>
 	</section>
 

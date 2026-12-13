@@ -7,13 +7,13 @@
 //
 //   .md targets      → stay in the app: /?url=<resolved raw URL> (+hash)
 //   other targets    → the human-facing GitHub blob page (LICENSE, source)
-//   image sources    → the resolved raw URL (fetchable <img src>)
+//   image/video sources → the resolved raw URL
 //   #anchors, absolute http(s)/mailto links → untouched
 //
 // The walk mutates the parsed token stream once, right after a remote load —
-// every rewrite produces an absolute URL, so a second pass is a no-op.
+// generated app links and absolute URLs are left alone on subsequent passes.
 import type Token from 'markdown-it/lib/token.mjs';
-import type { IR } from '../parser/types';
+import type { IR, ImageSource } from '../parser/types';
 import { validateRemoteUrl } from './index';
 
 const RAW_HOST = 'raw.githubusercontent.com';
@@ -22,19 +22,33 @@ const RAW_HOST = 'raw.githubusercontent.com';
 export function rawToBlob(raw: string): string {
 	const url = new URL(raw);
 	const [owner, repo, ref, ...path] = url.pathname.replace(/^\/+/, '').split('/');
-	return `https://github.com/${owner}/${repo}/blob/${ref}/${path.join('/')}`;
+	return `https://github.com/${owner}/${repo}/blob/${ref}/${path.join('/')}${url.search}`;
 }
 
 /** A target this module should resolve: relative, and not an anchor/scheme link. */
 function isRelative(target: string): boolean {
 	if (!target) return false;
-	if (target.startsWith('#') || target.startsWith('//')) return false;
+	if (target.startsWith('#') || target.startsWith('//') || target.startsWith('/?url='))
+		return false;
 	return !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(target); // any scheme: https, mailto, data…
+}
+
+// Resolve within the repository, so /images/... starts at the repo root
+// and excess ../ segments cannot accidentally replace the branch or owner.
+function resolveInRepo(target: string, baseRaw: string): URL {
+	const base = new URL(baseRaw);
+	const segments = base.pathname.split('/');
+	const explicitRef = segments[3] === 'refs' && ['heads', 'tags'].includes(segments[4]);
+	const root = segments.splice(0, explicitRef ? 6 : 4).join('/');
+	base.pathname = '/' + segments.join('/');
+	const resolved = new URL(target, base);
+	resolved.pathname = root + resolved.pathname;
+	return resolved;
 }
 
 /** Resolve a relative href against the doc's raw source URL. */
 export function resolveDocLink(href: string, baseRaw: string): string {
-	const resolved = new URL(href, baseRaw);
+	const resolved = resolveInRepo(href, baseRaw);
 	if (resolved.hostname !== RAW_HOST) return href;
 	const hash = resolved.hash;
 	resolved.hash = '';
@@ -46,8 +60,13 @@ export function resolveDocLink(href: string, baseRaw: string): string {
 
 /** Resolve a relative image src against the doc's raw source URL. */
 export function resolveDocImage(src: string, baseRaw: string): string {
-	const resolved = new URL(src, baseRaw);
+	const resolved = resolveInRepo(src, baseRaw);
 	return resolved.hostname === RAW_HOST ? resolved.toString() : src;
+}
+
+function resolveImage(image: ImageSource, baseRaw: string) {
+	if (isRelative(image.src)) image.src = resolveDocImage(image.src, baseRaw);
+	if (image.still && isRelative(image.still)) image.still = resolveDocImage(image.still, baseRaw);
 }
 
 function walk(tokens: Token[], baseRaw: string): void {
@@ -58,6 +77,11 @@ function walk(tokens: Token[], baseRaw: string): void {
 		} else if (t.type === 'image') {
 			const src = t.attrGet('src');
 			if (src && isRelative(src)) t.attrSet('src', resolveDocImage(src, baseRaw));
+		} else if (t.type === 'diagram_block') {
+			resolveImage(t.meta, baseRaw);
+		} else if (t.type === 'video_block') {
+			const video = t.meta as { src: string };
+			if (isRelative(video.src)) video.src = resolveDocImage(video.src, baseRaw);
 		}
 		if (t.children) walk(t.children, baseRaw);
 	}
@@ -75,5 +99,6 @@ export function rewriteRelativeLinks(ir: IR, sourceUrl: string): void {
 	} catch {
 		return;
 	}
+	for (const graphic of ir.frontmatter.graphics ?? []) resolveImage(graphic, baseRaw);
 	for (const tab of ir.tabs) walk(tab.tokens, baseRaw);
 }

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { validateRemoteUrl, getUrlParam } from './index';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { validateRemoteUrl, getUrlParam, readUrlParam } from './index';
 
 describe('validateRemoteUrl — accepts any GitHub source', () => {
 	it('passes a raw.githubusercontent URL unchanged', () => {
@@ -48,8 +48,48 @@ describe('validateRemoteUrl — refuses everything else', () => {
 		expect(() => validateRemoteUrl('https://github.com/jedbjorn/super-coder')).toThrow();
 	});
 
+	it.each([
+		'https://github.com/a/b/blob/main',
+		'https://github.com/a/b/raw/main/',
+		'https://github.com/a/b/blob//README.md',
+		'https://raw.githubusercontent.com/a/b',
+		'https://raw.githubusercontent.com/a/b/main/docs/',
+		'https://user@github.com/a/b/blob/main/README.md',
+		'https://raw.githubusercontent.com:8080/a/b/main/README.md'
+	])('rejects missing file paths and non-public URL forms (%s)', (url) => {
+		expect(() => validateRemoteUrl(url)).toThrow();
+	});
+
 	it('rejects a malformed URL', () => {
 		expect(() => validateRemoteUrl('not a url')).toThrow();
+	});
+});
+
+describe('readUrlParam', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('fetches a normalized GitHub file and returns its content', async () => {
+		const fetch = vi.fn().mockResolvedValue(new Response('# Project'));
+		vi.stubGlobal('fetch', fetch);
+		await expect(readUrlParam('?url=https://github.com/a/b/blob/main/file.md')).resolves.toBe(
+			'# Project'
+		);
+		expect(fetch.mock.calls[0][0]).toBe('https://raw.githubusercontent.com/a/b/main/file.md');
+	});
+
+	it('skips the network when the source is missing or invalid', async () => {
+		const fetch = vi.fn();
+		vi.stubGlobal('fetch', fetch);
+		await expect(readUrlParam('?t=dossier')).resolves.toBeNull();
+		await expect(readUrlParam('?url=https://github.com/a/b/blob/main/')).rejects.toThrow();
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('does not parse HTTP error pages as Markdown', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Missing', { status: 404 })));
+		await expect(readUrlParam('?url=https://github.com/a/b/blob/main/file.md')).rejects.toThrow(
+			/404/
+		);
 	});
 });
 

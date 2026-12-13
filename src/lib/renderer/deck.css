@@ -370,3 +370,43 @@
 		font-size: 0.7rem;
 	}
 }
+
+/* Size against the actual deck pane, including the split-screen editor. */
+.deck:has(.md-graphics) {
+	container-type: inline-size;
+}
+.deck .deck-head:has(.md-graphics) {
+	position: relative;
+	padding-inline: 16%;
+}
+.deck .deck-head > .md-graphics {
+	position: absolute;
+	left: 0;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 15%;
+}
+.deck .md-graphics picture img {
+	max-height: calc(var(--deck-title-h) * 0.75);
+}
+@container (max-width: 900px) {
+	.deck .deck-head:has(.md-graphics) {
+		padding-inline: 0;
+	}
+	.deck .deck-head > .md-graphics {
+		position: static;
+		transform: none;
+		order: 1;
+		width: min(100%, 12rem);
+		margin-block: 0 0.65rem;
+	}
+	.deck .deck-head:has(.md-graphics) .deck-heading {
+		margin-bottom: 0.45rem;
+	}
+	.deck .md-graphics picture img {
+		max-height: 3.75rem;
+	}
+	.deck .slide:has(.md-graphics) {
+		--deck-title-h: 11rem;
+	}
+}

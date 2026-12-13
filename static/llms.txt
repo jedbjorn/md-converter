@@ -1,0 +1,11 @@
+# md-converter
+
+> Author Markdown for documents and slide decks. The browser handles rendering.
+
+## Authoring
+
+- [Agent guide](/themed-markdown.skill.md) — frontmatter, section navigation, graphics, tables and diagrams.
+- [Illustrated example](/observatory.md) — animated SVG, a static alternative and section artwork.
+- [Diagram examples](/diagrams.md) — a linked SVG, a Mermaid flowchart and a linear sequence.
+
+Use only media the author intends to share. External images contact their hosts. Keep private documents out of public URLs.

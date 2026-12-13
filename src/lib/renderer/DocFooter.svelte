@@ -10,12 +10,8 @@
 	const items = $derived(
 		[
 			frontmatter.date ? { key: 'date', label: 'Date', value: frontmatter.date } : null,
-			frontmatter.project
-				? { key: 'project', label: 'Project', value: frontmatter.project }
-				: null,
-			frontmatter.purpose
-				? { key: 'purpose', label: 'Purpose', value: frontmatter.purpose }
-				: null
+			frontmatter.project ? { key: 'project', label: 'Project', value: frontmatter.project } : null,
+			frontmatter.purpose ? { key: 'purpose', label: 'Purpose', value: frontmatter.purpose } : null
 		].filter((x): x is { key: string; label: string; value: string } => x !== null)
 	);
 </script>
