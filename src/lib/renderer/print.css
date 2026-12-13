@@ -1,0 +1,342 @@
+/* A separate type scale for paper. Theme fonts and override colors remain
+   available on :root even though screen layouts and effects are inactive. */
+@media print {
+	@page {
+		margin: 16mm 18mm;
+		@bottom-right {
+			content: counter(page) ' / ' counter(pages);
+			font: 8pt monospace;
+			color: #4a5262;
+		}
+	}
+	@page slide {
+		size: landscape;
+		margin: 13mm 18mm;
+	}
+
+	body {
+		margin: 0;
+		background: white;
+		color: #18202d;
+		font: 11pt/1.45 var(--font-body);
+		overflow-wrap: anywhere;
+		orphans: 3;
+		widows: 3;
+		--ink: color-mix(in srgb, var(--accent) 45%, #101521);
+		--rule-print: #bbc2cb;
+	}
+	.ss-panel,
+	.ss-toggle,
+	.ss-scrim,
+	.toast,
+	.md-editor,
+	.edit-toggle,
+	.tab-nav,
+	.deck-root > :not(.deck),
+	.md-video {
+		display: none !important;
+	}
+	.preview {
+		margin: 0 !important;
+		padding: 0 !important;
+		width: auto !important;
+		max-width: none !important;
+		height: auto !important;
+		overflow: visible !important;
+	}
+
+	/* Keep the document name from the sidebar and print every section. */
+	.layout .sidebar .brand {
+		padding: 0 0 3mm !important;
+		min-height: 0 !important;
+		margin-bottom: 5mm;
+		border-bottom: 2pt solid var(--ink);
+		font: 600 25pt/1.15 var(--font-display);
+		break-after: avoid;
+	}
+	.tab-panel {
+		break-inside: avoid;
+	}
+	.tab-panel + .tab-panel {
+		margin-top: 7mm;
+	}
+	.doc-tab-heading {
+		font: 600 18pt/1.15 var(--font-display);
+		margin: 0 0 3mm;
+	}
+	.doc-tab-heading::before {
+		content: attr(data-tab-index);
+		color: var(--ink);
+		font: 500 10pt var(--font-mono);
+		margin-right: 3mm;
+	}
+	.doc-footer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 5mm 10mm;
+		border-top: 1pt solid var(--rule-print);
+		padding-top: 4mm;
+		margin-top: 8mm;
+		font-size: 0.85em;
+	}
+	.meta-label,
+	.deck .deck-brand {
+		font: 500 9pt/1.4 var(--font-mono);
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--ink);
+	}
+
+	/* Start each slide on a fresh page. Oversized slides can continue
+	   on another sheet to keep all text readable. */
+	body:has(.deck-root) {
+		page: slide;
+	}
+	.deck {
+		counter-reset: slide;
+	}
+	.slide {
+		counter-increment: slide;
+	}
+	.slide + .slide {
+		break-before: page;
+	}
+	.deck .deck-brand {
+		padding: 0 0 3mm !important;
+		border-bottom: 2pt solid var(--ink);
+	}
+	.deck-brand::after {
+		content: counter(slide, decimal-leading-zero);
+		float: right;
+	}
+	.deck-heading {
+		margin: 6mm 0;
+		font: 600 31pt/1.14 var(--font-display);
+	}
+	.deck-body {
+		font-size: 14pt;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6,
+	.deck-head {
+		break-after: avoid;
+		break-inside: avoid;
+	}
+	h3 {
+		margin: 5mm 0 2mm;
+		font: 600 1.2em/1.2 var(--font-display);
+		color: var(--ink);
+	}
+	p,
+	ol,
+	ul,
+	pre,
+	blockquote,
+	figure,
+	.stats,
+	.linear,
+	.callout,
+	.table-scroll,
+	.mermaid-wrap {
+		margin: 0 0 3mm;
+	}
+	ol,
+	ul {
+		padding-left: 1.4em;
+	}
+	a {
+		color: var(--ink);
+		text-underline-offset: 0.12em;
+	}
+	hr {
+		border: 0;
+		border-top: 1pt solid var(--rule-print);
+	}
+	code,
+	pre {
+		font: 0.85em/1.4 var(--font-mono);
+	}
+	pre code {
+		font-size: inherit;
+	}
+	pre {
+		padding: 3mm;
+		white-space: pre-wrap;
+		border: 1pt solid var(--rule-print);
+	}
+	.task-list {
+		list-style: none;
+		padding: 0;
+	}
+	.task-checkbox {
+		display: inline-block;
+		width: 0.85em;
+		height: 0.85em;
+		border: 1pt solid currentColor;
+		margin-right: 0.6em;
+		text-align: center;
+		line-height: 0.85;
+		vertical-align: middle;
+	}
+	.task-checkbox.done::after {
+		content: '✓';
+		font-family: sans-serif;
+	}
+	table {
+		border-collapse: collapse;
+		width: 100%;
+		font-size: 0.92em;
+	}
+	th,
+	td {
+		text-align: left;
+		border-bottom: 0.5pt solid var(--rule-print);
+		padding: 1.5mm 2mm;
+	}
+	th {
+		color: var(--ink);
+		border-bottom: 1pt solid currentColor;
+	}
+
+	tr,
+	.doc-footer,
+	.callout,
+	blockquote,
+	.stat-card,
+	figure,
+	.linear,
+	.mermaid-wrap,
+	pre {
+		break-inside: avoid;
+	}
+	.class1,
+	.callout-class1 {
+		--tone: var(--class1);
+	}
+	.class2,
+	.callout-class2 {
+		--tone: var(--class2);
+	}
+	.class3,
+	.callout-class3 {
+		--tone: var(--class3);
+	}
+	.class4,
+	.callout-class4 {
+		--tone: var(--class4);
+	}
+	.callout,
+	.linear-step,
+	.stat-card {
+		--line: color-mix(in srgb, var(--tone, var(--accent)) 70%, #101521);
+	}
+	blockquote,
+	.callout {
+		border-left: 2.5pt solid var(--line, var(--ink));
+		padding: 1.5mm 0 1.5mm 4mm;
+	}
+	:is(blockquote, .callout) > :last-child {
+		margin-bottom: 0;
+	}
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(36mm, 1fr));
+		gap: 4mm;
+	}
+	.stat-card {
+		border-top: 2pt solid var(--line);
+		padding-top: 2mm;
+	}
+	.stat-value {
+		font: 600 1.75em/1.2 var(--font-display);
+	}
+	.stat-label {
+		font-weight: 600;
+	}
+	.stat-desc,
+	figcaption,
+	.print-video {
+		font-size: 0.85em;
+	}
+	.linear {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 3mm 8mm;
+	}
+	.linear-step {
+		position: relative;
+		max-width: 100%;
+		border: 1pt solid var(--line);
+		padding: 1.5mm 3mm;
+	}
+	.linear-step:not(:last-child)::after {
+		content: '→';
+		position: absolute;
+		left: 100%;
+		width: 8mm;
+		text-align: center;
+	}
+	img,
+	.mermaid svg {
+		display: block;
+		max-width: 100%;
+		max-height: 185mm;
+		height: auto;
+		object-fit: contain;
+	}
+	.deck :is(img, .mermaid svg) {
+		max-height: 100mm;
+	}
+	.deck .mermaid svg {
+		width: 80%;
+		max-width: 100% !important;
+	}
+	/* Keep the baked SVG's palette together. Dark diagrams have light
+	   strokes and labels even when the rest of the sheet uses dark ink. */
+	.mermaid svg {
+		margin-inline: auto;
+		background: var(--bg);
+		print-color-adjust: exact;
+	}
+}
+
+@media print {
+	/* Print the document default once, then the overrides at their own headings. */
+	.md-graphics {
+		display: flex;
+		gap: 3mm;
+		max-width: 90mm;
+		margin-bottom: 4mm;
+		break-inside: avoid;
+		break-after: avoid;
+	}
+	.md-graphics picture {
+		flex: 1;
+		min-width: 0;
+	}
+	.md-graphics picture img {
+		max-height: 26mm;
+	}
+	.sidebar > .md-graphics:not([data-section='']),
+	.tab-panel > .md-graphics[data-section=''] {
+		display: none;
+	}
+	.sidebar > .md-graphics[data-section=''] {
+		display: flex;
+	}
+}
+@media print {
+	.md-diagram picture img {
+		margin-inline: auto;
+	}
+	.md-diagram figcaption {
+		text-align: center;
+		font-size: 0.85em;
+		margin-top: 2mm;
+	}
+}

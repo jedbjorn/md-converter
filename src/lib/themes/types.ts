@@ -29,17 +29,23 @@ export interface ThemeTokens {
 	fontsHref?: string;
 }
 
-export type ThemeId =
-	| 'editorial'
-	| 'bauhaus'
-	| 'terminal'
-	| 'atelier'
-	| 'dossier'
-	| 'risograph'
-	| 'almanac'
-	| 'neongrid'
-	| 'manuscript'
-	| 'expose';
+export const themeIds = [
+	'editorial',
+	'bauhaus',
+	'terminal',
+	'atelier',
+	'dossier',
+	'risograph',
+	'almanac',
+	'neongrid',
+	'manuscript',
+	'expose',
+	'drafting',
+	'canopy',
+	'sorbet',
+	'riviera'
+] as const;
+export type ThemeId = (typeof themeIds)[number];
 
 export interface ThemeEntry {
 	id: ThemeId;

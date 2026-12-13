@@ -1,4 +1,7 @@
 <script lang="ts">
+	import ContrastCheck from './ContrastCheck.svelte';
+	import { tick } from 'svelte';
+	import { isHexColor, isFontStack } from '../export/json-config';
 	import { themes, themeIds, type ThemeId } from '../themes';
 	import type { ThemeColors, ThemeTypography } from '../themes/types';
 	import { layouts, type LayoutId } from '../layout';
@@ -17,11 +20,19 @@
 		onLayoutChange: (id: LayoutId) => void;
 		onClose: () => void;
 		onReset: () => void;
-		onExportConfig: () => void;
-		onImportConfig: () => void;
+		editorOpen: boolean;
+		sourceLoadComplete: boolean;
+		rememberStyle: boolean;
+		onEdit: () => void;
+		onPrint: () => void;
+		onRemember: (enabled: boolean) => void;
+		onExportConfig: (name: string) => void;
+		onImportConfig: () => Promise<void>;
 		onExportHtml: () => void;
 		onDownloadGuide: () => void;
 		onUploadMd: () => void;
+		onDownloadSample: () => void;
+		remote: boolean;
 		onCopyShareLink: () => void;
 	}
 
@@ -35,11 +46,19 @@
 		onLayoutChange,
 		onClose,
 		onReset,
+		editorOpen,
+		sourceLoadComplete,
+		rememberStyle,
+		onEdit,
+		onPrint,
+		onRemember,
 		onExportConfig,
 		onImportConfig,
 		onExportHtml,
 		onDownloadGuide,
 		onUploadMd,
+		onDownloadSample,
+		remote,
 		onCopyShareLink
 	}: Props = $props();
 
@@ -76,11 +95,11 @@
 	}
 
 	function setColor(key: ColorKey, value: string) {
-		colorOverrides = { ...colorOverrides, [key]: value };
+		if (isHexColor(value)) colorOverrides = { ...colorOverrides, [key]: value };
 	}
 
 	function setFont(key: FontKey, value: string) {
-		fontOverrides = { ...fontOverrides, [key]: value };
+		if (isFontStack(value)) fontOverrides = { ...fontOverrides, [key]: value };
 	}
 
 	function clearColor(key: ColorKey) {
@@ -89,24 +108,53 @@
 	}
 
 	function clearFont(key: FontKey) {
+		customFields[key] = false;
 		const { [key]: _drop, ...rest } = fontOverrides;
 		fontOverrides = rest;
 	}
 
-	function isCustomFont(key: FontKey): boolean {
-		const v = fontOf(key);
-		return !FONT_OPTIONS.some((opt) => opt.value === v);
+	// The native color input only accepts opaque six-digit colors.
+	function pickerColor(value: string) {
+		if (value.length < 6) return '#' + [...value.slice(1, 4)].map((ch) => ch + ch).join('');
+		return value.slice(0, 7);
+	}
+
+	let customFields = $state<Partial<Record<FontKey, boolean>>>({});
+	function fontSelection(key: FontKey) {
+		if (customFields[key]) return '__custom';
+		const override = fontOverrides[key];
+		if (override === undefined) return '__default';
+		return FONT_OPTIONS.some((opt) => opt.value === override) ? override : '__custom';
 	}
 
 	function selectChange(key: FontKey, value: string) {
-		if (value === '__custom') {
-			// Switch to custom mode by setting an override that doesn't match any option
-			setFont(key, fontOf(key));
-		} else {
-			setFont(key, value);
-		}
+		customFields[key] = value === '__custom';
+		if (value === '__default') clearFont(key);
+		else if (value !== '__custom') setFont(key, value);
 	}
 
+	const filters = ['all', 'light', 'dark'] as const;
+	let filter = $state<(typeof filters)[number]>('all');
+	const visibleThemes = $derived(
+		themeIds.filter((id) => filter === 'all' || themes[id].tokens.mode === filter)
+	);
+
+	// Mount controls on first use to avoid hydrating hidden native pickers.
+	let initialized = $state(false);
+	let configName = $state('');
+	let toggle: HTMLButtonElement;
+	let closeButton = $state<HTMLButtonElement>();
+	async function openPanel() {
+		initialized = true;
+		open = true;
+		await tick();
+		closeButton?.focus({ preventScroll: true });
+	}
+	async function closePanel() {
+		onClose();
+		await tick();
+		toggle.focus({ preventScroll: true });
+	}
 	// Group font options for the <optgroup> structure
 	const groupedFonts = (() => {
 		const groups: Record<string, FontOption[]> = {};
@@ -117,154 +165,276 @@
 	})();
 </script>
 
-<button class="ss-toggle" class:ss-toggle--hidden={open} onclick={() => (open = !open)}>
+<svelte:window
+	onkeydown={(e) => {
+		if (open && e.key === 'Escape') void closePanel();
+	}}
+/>
+{#if !open && !editorOpen}
+	<button class="ss-toggle edit-toggle" onclick={onEdit} disabled={!sourceLoadComplete}>Edit</button
+	>
+{/if}
+<button
+	class="ss-toggle"
+	bind:this={toggle}
+	aria-expanded={open}
+	aria-controls="style-panel"
+	class:ss-toggle--hidden={open || editorOpen}
+	onclick={openPanel}
+>
 	Style
 </button>
 
 {#if open}
 	<!-- Phone-only scrim (display:none on desktop, where the page stays
 	     interactive for live style preview). Tap = close, replacing Esc. -->
-	<button class="ss-scrim" aria-label="Close style panel" onclick={onClose}></button>
+	<button class="ss-scrim" aria-label="Close style panel" onclick={closePanel}></button>
 {/if}
 
-<aside class="ss-panel" class:ss-panel--open={open} aria-hidden={!open}>
-	<header class="ss-header">
-		<h2>Style</h2>
-		<button class="ss-close" onclick={onClose} aria-label="Close style panel">×</button>
-	</header>
+<aside
+	id="style-panel"
+	inert={!open}
+	class="ss-panel"
+	aria-label="Style"
+	class:ss-panel--open={open}
+	aria-hidden={!open}
+>
+	{#if initialized}
+		<header class="ss-header">
+			<h2>Style</h2>
+			<button
+				bind:this={closeButton}
+				class="ss-close"
+				onclick={closePanel}
+				aria-label="Close style panel">×</button
+			>
+		</header>
 
-	<div class="ss-actions">
-		<button class="ss-btn ss-btn--primary" onclick={onUploadMd}>Upload markdown</button>
-		<button class="ss-btn" onclick={onCopyShareLink}>Copy share link</button>
-		<button class="ss-btn" onclick={onExportHtml}>Export HTML</button>
-		<div class="ss-btn-row">
-			<button class="ss-btn ss-btn--half" onclick={onExportConfig}>Export config</button>
-			<button class="ss-btn ss-btn--half" onclick={onImportConfig}>Import config</button>
-		</div>
-		<button class="ss-btn ss-btn--ghost" onclick={onDownloadGuide}> Download Skill for AI </button>
-	</div>
-
-	<section class="ss-section">
-		<h3>Layout</h3>
-		<div class="ss-layout">
-			{#each layouts as opt (opt.id)}
-				<button
-					class="ss-layout-btn"
-					class:ss-layout-btn--active={layout === opt.id}
-					onclick={() => onLayoutChange(opt.id)}
+		<div class="ss-actions">
+			<div class="ss-btn-row">
+				<button class="ss-btn ss-btn--primary ss-btn--half" onclick={onUploadMd}
+					>Upload markdown</button
 				>
-					{opt.label}
-				</button>
-			{/each}
-		</div>
-	</section>
-
-	<section class="ss-section">
-		<h3>Theme</h3>
-		<div class="ss-themes">
-			{#each themeIds as id (id)}
-				<button
-					class="ss-theme"
-					class:ss-theme--active={themeId === id}
-					onclick={() => onThemeChange(id)}
+				<button class="ss-btn ss-btn--half" onclick={onDownloadSample}
+					>Download starter Markdown</button
 				>
-					<span class="ss-theme-swatch" style:background={themes[id].tokens.colors.bg}>
-						<span style:background={themes[id].tokens.colors.accent}></span>
-					</span>
-					<span class="ss-theme-label">{themes[id].label}</span>
-				</button>
-			{/each}
+			</div>
+			<div class="ss-btn-row">
+				<button class="ss-btn ss-btn--half" disabled={!sourceLoadComplete} onclick={onCopyShareLink}
+					>Copy share link</button
+				>
+				<button class="ss-btn ss-btn--half" disabled={!sourceLoadComplete} onclick={onExportHtml}
+					>Export HTML</button
+				>
+			</div>
+			<button class="ss-btn" onclick={onPrint} disabled={!sourceLoadComplete}>Print / PDF</button>
+			<div class="ss-hint">
+				{remote
+					? 'Links open the live GitHub file.'
+					: 'Share links contain the full document. Anyone with the link can read it.'}
+			</div>
 		</div>
-	</section>
 
-	<section class="ss-section">
-		<h3>Colors</h3>
-		<div class="ss-fields">
-			{#each COLOR_FIELDS as field (field.key)}
-				{@const overridden = colorOverrides[field.key] !== undefined}
-				<div class="ss-row">
-					<label class="ss-label" for="ss-color-{field.key}">{field.label}</label>
-					<div class="ss-input-group">
-						<input
-							id="ss-color-{field.key}"
-							type="color"
-							value={colorOf(field.key)}
-							oninput={(e) => setColor(field.key, e.currentTarget.value)}
-						/>
-						<input
-							type="text"
-							class="ss-hex"
-							value={colorOf(field.key)}
-							oninput={(e) => setColor(field.key, e.currentTarget.value)}
-						/>
-						<button
-							class="ss-reset"
-							class:ss-reset--shown={overridden}
-							onclick={() => clearColor(field.key)}
-							aria-label="Reset {field.label}"
-							title="Reset to theme default">↻</button
+		<section class="ss-section">
+			<h3>Layout</h3>
+			<div class="ss-layout">
+				{#each layouts as opt (opt.id)}
+					<button
+						class="ss-layout-btn"
+						aria-pressed={layout === opt.id}
+						class:ss-layout-btn--active={layout === opt.id}
+						onclick={() => onLayoutChange(opt.id)}
+					>
+						{opt.label}
+					</button>
+				{/each}
+			</div>
+		</section>
+
+		<section class="ss-section">
+			<div class="ss-theme-header">
+				<h3>Theme</h3>
+				<div class="ss-filters" role="group" aria-label="Filter themes">
+					{#each filters as mode (mode)}
+						<button aria-pressed={filter === mode} onclick={() => (filter = mode)}
+							>{mode[0].toUpperCase() + mode.slice(1)}</button
 						>
-					</div>
+					{/each}
 				</div>
-			{/each}
-		</div>
-	</section>
+			</div>
+			<div class="ss-themes">
+				{#each visibleThemes as id (id)}
+					{@const theme = themes[id]}
+					{@const palette = theme.tokens.colors}
+					<button
+						class="ss-theme"
+						aria-pressed={themeId === id}
+						onclick={() => {
+							customFields = {};
+							onThemeChange(id);
+						}}
+					>
+						<span
+							class="ss-theme-swatch"
+							aria-hidden="true"
+							style:background={palette.bg}
+							style:color={palette.text}
+							style:font-family={theme.tokens.typography['font-display']}>Aa</span
+						>
+						<span class="ss-theme-label"
+							>{theme.label}
+							<span class="ss-inks" aria-hidden="true">
+								{#each [palette.class1, palette.class2, palette.class3, palette.class4] as ink}
+									<span style:background={ink}></span>
+								{/each}
+							</span>
+						</span>
+					</button>
+				{/each}
+			</div>
+		</section>
 
-	<section class="ss-section">
-		<h3>Typography</h3>
-		<div class="ss-fields">
-			{#each FONT_FIELDS as field (field.key)}
-				{@const overridden = fontOverrides[field.key] !== undefined}
-				{@const custom = isCustomFont(field.key)}
-				<div class="ss-row ss-row--stack">
-					<label class="ss-label" for="ss-font-{field.key}">{field.label}</label>
-					<div class="ss-input-group">
-						<select
-							id="ss-font-{field.key}"
-							value={custom ? '__custom' : fontOf(field.key)}
-							onchange={(e) => selectChange(field.key, e.currentTarget.value)}
-						>
-							{#each Object.entries(groupedFonts) as [group, opts] (group)}
-								<optgroup label={GROUP_LABELS[group as FontOption['group']]}>
-									{#each opts as opt (opt.value)}
-										<option value={opt.value}>{opt.label}</option>
-									{/each}
-								</optgroup>
-							{/each}
-							<option value="__custom">Custom…</option>
-						</select>
-						<button
-							class="ss-reset"
-							class:ss-reset--shown={overridden}
-							onclick={() => clearFont(field.key)}
-							aria-label="Reset {field.label}"
-							title="Reset to theme default">↻</button
-						>
+		<section class="ss-section">
+			<h3>Colors</h3>
+			<ContrastCheck colors={{ ...activeTokens.colors, ...colorOverrides }} />
+			<div class="ss-fields">
+				{#each COLOR_FIELDS as field (field.key)}
+					{@const overridden = colorOverrides[field.key] !== undefined}
+					<div class="ss-row">
+						<label class="ss-label" for="ss-color-{field.key}">{field.label}</label>
+						<div class="ss-input-group">
+							<input
+								id="ss-color-{field.key}"
+								type="color"
+								value={pickerColor(colorOf(field.key))}
+								oninput={(e) => setColor(field.key, e.currentTarget.value)}
+							/>
+							<input
+								type="text"
+								class="ss-hex"
+								aria-label="{field.label} hex"
+								maxlength="9"
+								onblur={(e) => (e.currentTarget.value = colorOf(field.key))}
+								value={colorOf(field.key)}
+								oninput={(e) => setColor(field.key, e.currentTarget.value)}
+							/>
+							<button
+								class="ss-reset"
+								class:ss-reset--shown={overridden}
+								onclick={() => clearColor(field.key)}
+								aria-label="Reset {field.label}"
+								title="Reset to theme default">↻</button
+							>
+						</div>
 					</div>
-					{#if custom}
-						<input
-							type="text"
-							class="ss-font-custom"
-							value={fontOf(field.key)}
-							placeholder="e.g. 'My Font', serif"
-							oninput={(e) => setFont(field.key, e.currentTarget.value)}
-						/>
-					{/if}
-				</div>
-			{/each}
-		</div>
-	</section>
+				{/each}
+			</div>
+		</section>
 
-	<footer class="ss-footer">
-		<button class="ss-btn ss-btn--ghost" onclick={onReset}>Reset overrides</button>
-		<nav class="ss-legal" aria-label="Legal">
-			<a href="/privacy">Privacy</a>
-			<span aria-hidden="true">·</span>
-			<a href="/terms">Terms</a>
-			<span aria-hidden="true">·</span>
-			<a href="https://designs-os.com/">Designs/OS</a>
-		</nav>
-	</footer>
+		<section class="ss-section">
+			<h3>Typography</h3>
+			<div class="ss-fields">
+				{#each FONT_FIELDS as field (field.key)}
+					{@const overridden = fontOverrides[field.key] !== undefined}
+					{@const selection = fontSelection(field.key)}
+					<div class="ss-row ss-row--stack">
+						<label class="ss-label" for="ss-font-{field.key}">{field.label}</label>
+						<div class="ss-input-group">
+							<select
+								id="ss-font-{field.key}"
+								value={selection}
+								onchange={(e) => selectChange(field.key, e.currentTarget.value)}
+							>
+								<option value="__default"
+									>{activeTokens.typography[field.key].split(',')[0].replaceAll("'", '')} (theme)</option
+								>
+								{#each Object.entries(groupedFonts) as [group, opts] (group)}
+									<optgroup label={GROUP_LABELS[group as FontOption['group']]}>
+										{#each opts as opt (opt.value)}
+											<option value={opt.value}>{opt.label}</option>
+										{/each}
+									</optgroup>
+								{/each}
+								<option value="__custom">Custom…</option>
+							</select>
+							<button
+								class="ss-reset"
+								class:ss-reset--shown={overridden}
+								onclick={() => clearFont(field.key)}
+								aria-label="Reset {field.label}"
+								title="Reset to theme default">↻</button
+							>
+						</div>
+						{#if selection === '__custom'}
+							<input
+								type="text"
+								class="ss-font-custom"
+								aria-label="Custom {field.label}"
+								onblur={(e) => (e.currentTarget.value = fontOf(field.key))}
+								value={fontOf(field.key)}
+								placeholder="e.g. 'My Font', serif"
+								oninput={(e) => setFont(field.key, e.currentTarget.value)}
+							/>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		</section>
+
+		<footer class="ss-footer">
+			<button
+				class="ss-btn ss-btn--ghost"
+				onclick={() => {
+					customFields = {};
+					onReset();
+				}}>Reset overrides</button
+			>
+			<label class="ss-remember">
+				<input
+					type="checkbox"
+					checked={rememberStyle}
+					onchange={(e) => {
+						onRemember(e.currentTarget.checked);
+						e.currentTarget.checked = rememberStyle;
+					}}
+				/>
+				Remember this style on this device
+			</label>
+			<label for="config-name" class="ss-label">Theme file name</label>
+			<input
+				id="config-name"
+				class="ss-font-custom"
+				bind:value={configName}
+				placeholder={themeId}
+				autocomplete="off"
+				maxlength="64"
+			/>
+			<div class="ss-hint">
+				Export colors and fonts to a JSON file. Import it whenever you want to reuse this style.
+			</div>
+			<div class="ss-btn-row">
+				<button class="ss-btn ss-btn--half" onclick={() => onExportConfig(configName)}
+					>Export config</button
+				>
+				<button
+					class="ss-btn ss-btn--half"
+					onclick={async () => {
+						await onImportConfig();
+						customFields = {};
+						filter = 'all';
+					}}>Import config</button
+				>
+			</div>
+			<button class="ss-btn ss-btn--ghost" onclick={onDownloadGuide}>Download Skill for AI</button>
+			<nav class="ss-legal" aria-label="Legal">
+				<a href="/privacy">Privacy</a>
+				<span aria-hidden="true">·</span>
+				<a href="/terms">Terms</a>
+				<span aria-hidden="true">·</span>
+				<a href="https://designs-os.com/">Designs/OS</a>
+			</nav>
+		</footer>
+	{/if}
 </aside>
 
 <style>
@@ -285,6 +455,19 @@
 			sans-serif;
 		letter-spacing: 0.05em;
 	}
+	.ss-toggle.edit-toggle {
+		right: 5.85rem;
+	}
+	.ss-remember {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-block: 0.5rem;
+		cursor: pointer;
+	}
+	.ss-remember input {
+		accent-color: #9dc5ff;
+	}
 	.ss-toggle--hidden {
 		display: none;
 	}
@@ -300,7 +483,10 @@
 		position: fixed;
 		top: 0;
 		right: 0;
-		width: 340px;
+		width: min(360px, 100vw);
+		color-scheme: dark;
+		overscroll-behavior: contain;
+		scrollbar-color: #676775 transparent;
 		max-width: 100vw;
 		/* dvh tracks mobile browsers' collapsing URL bar; vh is the fallback. */
 		height: 100vh;
@@ -313,7 +499,7 @@
 			system-ui,
 			sans-serif;
 		border-left: 1px solid #303034;
-		box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4);
+
 		transform: translateX(100%);
 		transition: transform 200ms ease;
 		overflow-y: auto;
@@ -322,6 +508,7 @@
 	}
 	.ss-panel--open {
 		transform: translateX(0);
+		box-shadow: -8px 0 24px rgba(0, 0, 0, 0.25);
 	}
 
 	.ss-header {
@@ -374,7 +561,7 @@
 		font-weight: 600;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
-		color: #6a6a76;
+		color: #aaaab7;
 	}
 
 	.ss-layout {
@@ -399,55 +586,117 @@
 		background: #2a2a30;
 	}
 	.ss-layout-btn--active {
-		border-color: #6a6a76;
+		border-color: #9dc5ff;
 		background: #2a2a30;
 		color: #fff;
 	}
 
+	.ss-panel h3::before,
+	.ss-panel h3::after,
+	.ss-panel a::before,
+	.ss-panel a::after {
+		content: none;
+	}
+	.ss-panel h3 {
+		font-family: inherit;
+		line-height: 1.5;
+		padding: 0;
+		border: 0;
+	}
+	.ss-panel a {
+		border: 0;
+	}
+	.ss-hint {
+		font-size: 12px;
+		color: #b7b7c3;
+	}
+	.ss-theme-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 0.85rem;
+	}
+	.ss-theme-header h3 {
+		margin: 0;
+	}
+	.ss-filters {
+		display: flex;
+		gap: 2px;
+		background: #101013;
+		padding: 3px;
+		border-radius: 6px;
+	}
+	.ss-filters button {
+		text-transform: capitalize;
+		padding: 0.35rem 0.65rem;
+		background: none;
+		border: 0;
+		border-radius: 4px;
+		color: #b7b7c3;
+		cursor: pointer;
+		font: inherit;
+		font-size: 12px;
+	}
+	.ss-filters button[aria-pressed='true'] {
+		background: #37373f;
+		color: #fff;
+	}
 	.ss-themes {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.5rem;
 	}
 	.ss-theme {
 		display: flex;
 		align-items: center;
-		gap: 0.5rem;
+		gap: 0.6rem;
 		background: #232328;
-		border: 1px solid #303034;
-		border-radius: 3px;
-		padding: 0.5rem;
+		border: 1px solid #39393e;
+		border-radius: 6px;
+		padding: 0.45rem;
 		cursor: pointer;
 		color: inherit;
 		font: inherit;
 		text-align: left;
 	}
 	.ss-theme:hover {
-		background: #2a2a30;
+		background: #303037;
 	}
-	.ss-theme--active {
-		border-color: #6a6a76;
-		background: #2a2a30;
+	.ss-theme[aria-pressed='true'] {
+		border-color: #9dc5ff;
+		background: #273346;
+		box-shadow: inset 0 0 0 1px #9dc5ff;
 	}
 	.ss-theme-swatch {
-		width: 24px;
-		height: 24px;
-		border-radius: 50%;
+		width: 2.45rem;
+		height: 2.45rem;
+		border-radius: 3px;
 		flex-shrink: 0;
-		position: relative;
-		display: inline-block;
-		border: 1px solid #303034;
-	}
-	.ss-theme-swatch span {
-		position: absolute;
-		inset: 6px;
-		border-radius: 50%;
-		display: block;
+		display: grid;
+		place-items: center;
+		font-size: 1.15rem;
+		letter-spacing: -0.05em;
 	}
 	.ss-theme-label {
 		font-size: 12px;
+		font-weight: 500;
+		overflow-wrap: anywhere;
 	}
-
+	.ss-inks {
+		display: flex;
+		gap: 3px;
+		margin-top: 4px;
+	}
+	.ss-inks span {
+		height: 5px;
+		width: 12px;
+		border-radius: 2px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ss-panel {
+			transition: none;
+		}
+	}
 	.ss-fields {
 		display: flex;
 		flex-direction: column;
@@ -526,7 +775,7 @@
 		visibility: hidden;
 		background: none;
 		border: 0;
-		color: #6a6a76;
+		color: #aaaab7;
 		cursor: pointer;
 		font-size: 14px;
 		padding: 0 0.25rem;
@@ -571,7 +820,7 @@
 	}
 	.ss-btn--ghost {
 		background: transparent;
-		color: #6a6a76;
+		color: #aaaab7;
 	}
 	.ss-btn--ghost:hover {
 		background: #232328;
@@ -590,7 +839,7 @@
 		padding-top: 0.25rem;
 	}
 	.ss-legal a {
-		color: #6a6a76;
+		color: #aaaab7;
 		text-decoration: none;
 	}
 	.ss-legal a:hover {
@@ -598,15 +847,24 @@
 		text-decoration: underline;
 	}
 	.ss-btn--primary {
-		background: #4a6fa5;
-		border-color: #5a7fb5;
+		background: #3c6096;
+		border-color: #436da9;
 		color: #fff;
 	}
 	.ss-btn--primary:hover {
-		background: #5a7fb5;
+		background: #436da9;
 	}
 
 	/* ---- phone ---- */
+	@media (max-width: 900px) {
+		.ss-toggle {
+			top: 0.55rem;
+			right: 0.65rem;
+		}
+		.ss-toggle.edit-toggle {
+			right: 5.35rem;
+		}
+	}
 	@media (max-width: 760px) {
 		/* Tap-outside closes the panel — Esc doesn't exist on touch. */
 		.ss-scrim {

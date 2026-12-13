@@ -168,8 +168,8 @@ describe('renderTokens: inline video', () => {
 		expect(html).toContain(
 			`<video class="md-video" src="${GH}" controls playsinline preload="metadata">`
 		);
-		// Not rendered as a paragraph link
-		expect(html).not.toContain(`<a href="${GH}"`);
+		// Include the original URL in PDF output in place of player controls.
+		expect(html).toContain(`<a class="print-video" href="${GH}">Video · ${GH}</a>`);
 	});
 
 	it('renders a bare URL with a video extension as a video player', () => {

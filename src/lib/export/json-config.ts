@@ -1,6 +1,5 @@
 import type { ThemeColors, ThemeTypography } from '../themes/types';
-import type { ThemeId } from '../themes';
-import { themeIds } from '../themes';
+import { isThemeId, type ThemeId } from '../themes';
 
 export interface SavedConfig {
 	version: 1;
@@ -17,21 +16,60 @@ export function exportConfig(
 	const config: SavedConfig = {
 		version: 1,
 		theme,
-		colorOverrides,
-		fontOverrides
+		...filterOverrides(colorOverrides, fontOverrides)
 	};
 	return JSON.stringify(config, null, 2);
 }
 
-export type ParseResult =
-	| { ok: true; config: SavedConfig }
-	| { ok: false; error: string };
+export type ParseResult = { ok: true; config: SavedConfig } | { ok: false; error: string };
 
 const COLOR_KEYS: (keyof ThemeColors)[] = [
-	'bg', 'bg-2', 'bg-3', 'text', 'text-soft', 'rule', 'rule-soft',
-	'accent', 'class1', 'class2', 'class3', 'class4'
+	'bg',
+	'bg-2',
+	'bg-3',
+	'text',
+	'text-soft',
+	'rule',
+	'rule-soft',
+	'accent',
+	'class1',
+	'class2',
+	'class3',
+	'class4'
 ];
 const FONT_KEYS: (keyof ThemeTypography)[] = ['font-display', 'font-body', 'font-mono'];
+
+// These values are also embedded in an HTML <style> and (colors only)
+// Mermaid classDefs. Accept literal colors and family lists, never CSS rules.
+export function isHexColor(value: unknown): value is string {
+	return typeof value === 'string' && /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(value);
+}
+
+export function isFontStack(value: unknown): value is string {
+	if (typeof value !== 'string' || /[<>;{}\\\r\n]/.test(value)) return false;
+	return value
+		.split(',')
+		.every((part) => /^(?:'[^']+'|"[^"]+"|[\p{L}\p{M}\p{N}_ -]+)$/u.test(part.trim()));
+}
+
+export function filterOverrides(colors: unknown, fonts: unknown) {
+	const colorOverrides: Partial<ThemeColors> = {};
+	if (colors && typeof colors === 'object') {
+		for (const key of COLOR_KEYS) {
+			const value = (colors as Record<string, unknown>)[key];
+			if (isHexColor(value)) colorOverrides[key] = value;
+		}
+	}
+
+	const fontOverrides: Partial<ThemeTypography> = {};
+	if (fonts && typeof fonts === 'object') {
+		for (const key of FONT_KEYS) {
+			const value = (fonts as Record<string, unknown>)[key];
+			if (isFontStack(value)) fontOverrides[key] = value;
+		}
+	}
+	return { colorOverrides, fontOverrides };
+}
 
 export function parseConfig(json: string): ParseResult {
 	let data: unknown;
@@ -45,33 +83,25 @@ export function parseConfig(json: string): ParseResult {
 	}
 	const obj = data as Record<string, unknown>;
 	if (obj.version !== 1) {
-		return { ok: false, error: `Unsupported version ${String(obj.version)}` };
+		return {
+			ok: false,
+			error: `Unsupported version ${typeof obj.version === 'number' ? obj.version : '(expected 1)'}`
+		};
 	}
-	if (typeof obj.theme !== 'string' || !themeIds.includes(obj.theme as ThemeId)) {
-		return { ok: false, error: `Unknown theme: ${String(obj.theme)}` };
-	}
-
-	const colorOverrides: Partial<Record<keyof ThemeColors, string>> = {};
-	if (obj.colorOverrides && typeof obj.colorOverrides === 'object') {
-		const co = obj.colorOverrides as Record<string, unknown>;
-		for (const key of COLOR_KEYS) {
-			const v = co[key];
-			if (typeof v === 'string' && v.length > 0) colorOverrides[key] = v;
-		}
-	}
-
-	const fontOverrides: Partial<Record<keyof ThemeTypography, string>> = {};
-	if (obj.fontOverrides && typeof obj.fontOverrides === 'object') {
-		const fo = obj.fontOverrides as Record<string, unknown>;
-		for (const key of FONT_KEYS) {
-			const v = fo[key];
-			if (typeof v === 'string' && v.length > 0) fontOverrides[key] = v;
-		}
+	if (typeof obj.theme !== 'string' || !isThemeId(obj.theme)) {
+		return {
+			ok: false,
+			error: `Unknown theme: ${typeof obj.theme === 'string' ? obj.theme : '(expected a name)'}`
+		};
 	}
 
 	return {
 		ok: true,
-		config: { version: 1, theme: obj.theme as ThemeId, colorOverrides, fontOverrides }
+		config: {
+			version: 1,
+			theme: obj.theme,
+			...filterOverrides(obj.colorOverrides, obj.fontOverrides)
+		}
 	};
 }
 
@@ -98,6 +128,7 @@ export function pickFile(accept: string): Promise<string | null> {
 		const input = document.createElement('input');
 		input.type = 'file';
 		input.accept = accept;
+		input.oncancel = () => resolve(null);
 		input.onchange = () => {
 			const file = input.files?.[0];
 			if (!file) {

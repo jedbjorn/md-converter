@@ -1,77 +1,88 @@
 ---
-title: Demo Document
-tags: [demo, fixture]
-date: 2026-05-26
+title: md-converter
+tags: [markdown, guide]
 project: md-converter
-purpose: Exercise every parser/renderer feature end-to-end
+purpose: A starter document
 ---
 
-# Demo Document
+# md-converter
 
 ## Overview
 
-This fixture exercises **bold**, *italic*, ~~strike~~, `inline code`, and [a link](https://example.com).
+Turn one Markdown file into a document or a slide deck. Open **Style** to try a light or dark theme on this page, then switch to **Deck** to see how each section becomes a slide.
 
-### Subheading
+### Make it yours
 
-A second paragraph with a [link](https://example.com).
+Choose **Edit** to write alongside the preview. Keep the `title` and `tags` at the top. Use **Download .md** to save your work before leaving the tab.
 
 > [!class1]
-> A class-1 callout — short and to the point.
+> Start each section with `##`. Jump to [By the Numbers](#by-the-numbers) to see stat cards, or visit [Flow](#flow) for diagrams.
 
 > [!class3]
-> A class-3 callout with more text, useful when the message needs room.
+> Open **Style** to export HTML or choose **Print / PDF** for a paper copy. A share link carries the built-in theme, layout and current section.
 
 ## By the Numbers
 
 ```stats
 :::class1
-value: 87%
-label: Coverage
-description: Up 12 points
+value: 1
+label: Markdown file
+description: Shared by every theme
 :::class2
-value: 1.2M
-label: Users
+value: 2
+label: Layouts
+description: Document and deck
 :::class3
-value: 4.8
-label: Rating
-description: Out of 5
+value: 4
+label: Accent classes
+description: For notes, stats and diagrams
 :::class4
-value: 24/7
-label: Uptime
+value: 3
+label: Font choices
+description: Display, body and code
 ```
 
-### A small table
+### Heading guide
 
-| Element | Syntax | Notes |
-|---------|--------|-------|
-| Title | `#` | Once at top |
-| Section | `##` | Sidebar tab |
-| Heading | `###` | In-tab |
+| Element | Syntax | Where it appears |
+|---------|--------|------------------|
+| Title | `#` | Document title |
+| Section | `##` | Tab or slide |
+| Subheading | `###` | Inside a section |
 
 ## Flow
 
+Use a linear diagram for a short sequence.
+
 ```linear
-Prompt :::class1 -> Generate :::class2 -> Upload :::class3 -> Render :::class4
+Write :::class1 -> Upload :::class2 -> Style :::class3 -> Share :::class4
 ```
+
+### Choose an output
 
 ```mermaid
 graph LR
-  A[Start]:::class1 --> B[Middle]:::class2 --> C[End]:::class3
+  A[Markdown]:::class1 --> B[Style]:::class2
+  B --> C[HTML file]:::class3
+  B --> D[Share link]:::class4
 ```
 
 ## Tasks
 
-- [x] Lock the spec
-- [x] Build the parser
-- [ ] Build the renderer
-- [ ] Theme it
-- [ ] Ship it
+- [x] Preview the starter document
+- [ ] Replace these examples with your own sections
+- [ ] Choose a theme and check both layouts
+- [ ] Share the finished document
 
-### Code
+### A minimal file
 
-```ts
-function hello(name: string) {
-	return `Hello, ${name}!`;
-}
+```markdown
+---
+title: Field notes
+tags: [travel]
+---
+
+## Day one
+
+We took the *coastal path* to the lighthouse.
 ```

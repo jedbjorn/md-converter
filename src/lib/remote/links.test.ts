@@ -42,6 +42,12 @@ describe('resolveDocLink', () => {
 			'https://github.com/jedbjorn/subfloor/blob/main/LICENSE'
 		);
 	});
+
+	it.each(['/src/app.ts', '../../src/app.ts'])('resolves %s from the repo root', (target) => {
+		expect(resolveDocLink(target + '?plain=1#L5', DOCS_BASE)).toBe(
+			'https://github.com/jedbjorn/subfloor/blob/main/src/app.ts?plain=1#L5'
+		);
+	});
 });
 
 describe('rewriteRelativeLinks', () => {
@@ -62,6 +68,24 @@ describe('rewriteRelativeLinks', () => {
 		expect(html).toContain(
 			'src="https://raw.githubusercontent.com/jedbjorn/subfloor/main/docs/images/cover.png"'
 		);
+	});
+
+	it('resolves root-relative images and relative video against explicit refs', () => {
+		const html = renderAll(
+			'## Tab\n\n![shot](/images/cover.png)\n\nmedia/demo.mp4',
+			DOCS_BASE.replace('/main/', '/refs/heads/main/')
+		);
+		const root = 'https://raw.githubusercontent.com/jedbjorn/subfloor/refs/heads/main';
+		expect(html).toContain(`src="${root}/images/cover.png"`);
+		expect(html).toContain(`src="${root}/docs/media/demo.mp4"`);
+	});
+
+	it('keeps already-rewritten app links intact on a second pass', () => {
+		const ir = parse(FM + '## Tab\n\n[doc](../readme.md#start)');
+		rewriteRelativeLinks(ir, DOCS_BASE);
+		const first = renderTokens(ir.tabs[0].tokens);
+		rewriteRelativeLinks(ir, DOCS_BASE);
+		expect(renderTokens(ir.tabs[0].tokens)).toBe(first);
 	});
 
 	it('reaches links nested in tables and lists', () => {

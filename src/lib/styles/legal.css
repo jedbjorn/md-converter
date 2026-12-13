@@ -1,6 +1,7 @@
 /* Shared styles for /privacy and /terms. Calm, neutral, system-sans. */
 
-html, body {
+html,
+body {
 	background: #fcfcfb;
 	color: #1f2024;
 	-webkit-font-smoothing: antialiased;
@@ -11,8 +12,15 @@ html, body {
 	max-width: 64ch;
 	margin: 0 auto;
 	padding: 5rem 1.5rem 7rem;
-	font: 400 15.5px/1.65 ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-		Roboto, 'Helvetica Neue', Arial, sans-serif;
+	font:
+		400 15.5px/1.65 ui-sans-serif,
+		system-ui,
+		-apple-system,
+		'Segoe UI',
+		Roboto,
+		'Helvetica Neue',
+		Arial,
+		sans-serif;
 	color: #2a2b30;
 }
 
@@ -27,7 +35,9 @@ html, body {
 	text-decoration: none;
 	letter-spacing: 0.01em;
 }
-.legal .back:hover { color: #1f2024; }
+.legal .back:hover {
+	color: #1f2024;
+}
 
 .legal h1 {
 	margin: 0 0 0.5rem;
@@ -69,10 +79,19 @@ html, body {
 	color: #9a9da4;
 }
 
-.legal strong { font-weight: 600; color: #15161a; }
+.legal strong {
+	font-weight: 600;
+	color: #15161a;
+}
 
 .legal code {
-	font: 0.88em ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+	font:
+		0.88em ui-monospace,
+		SFMono-Regular,
+		'SF Mono',
+		Menlo,
+		Consolas,
+		monospace;
 	background: #f1f1ee;
 	color: #2a2b30;
 	padding: 0.1em 0.4em;
@@ -88,7 +107,9 @@ html, body {
 	text-underline-offset: 3px;
 	transition: text-decoration-color 120ms ease;
 }
-.legal a:hover { text-decoration-color: #15161a; }
+.legal a:hover {
+	text-decoration-color: #15161a;
+}
 
 .legal .meta {
 	margin: 0 0 1rem;
@@ -115,4 +136,6 @@ html, body {
 	color: #5a5d65;
 	text-decoration: none;
 }
-.legal .legal-footer a:hover { color: #15161a; }
+.legal .legal-footer a:hover {
+	color: #15161a;
+}

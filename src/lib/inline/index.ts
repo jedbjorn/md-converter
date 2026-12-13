@@ -1,5 +1,5 @@
 // Inline-content deep links — open a markdown doc straight into the app via a
-// `?c=` query param, with no upload and no fetch (so it works cross-origin
+// `#c=` fragment (also accepts legacy `?c=` query strings), with no upload and no fetch (so it works cross-origin
 // against the live app: the markdown rides *in* the URL).
 //
 // Contract (must stay byte-identical to any producer, e.g. the dos-arch API's
@@ -63,7 +63,7 @@ export async function decodeInline(param: string): Promise<string> {
 }
 
 /**
- * Read the inline-content param from a URL's query string, if present.
+ * Read the inline-content param from fragment parameters or a legacy query string, if present.
  * Returns the decoded markdown, or null when the param is absent.
  * Throws only when the param is present but malformed.
  */

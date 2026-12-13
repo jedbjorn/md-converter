@@ -12,7 +12,7 @@ purpose: Render themed Markdown into styled, shareable HTML
 
 A static web app that renders **themed Markdown** into styled, shareable HTML.
 Pick a theme, tweak the colors and type, then share it as a link or export
-self-contained HTML. No server, no account — it runs in the browser and deploys
+standalone HTML. Conversion runs in the browser without an account. The app deploys
 as static assets on Cloudflare. Live at
 **[md-converter.designs-os.com](https://md-converter.designs-os.com)**.
 
@@ -26,14 +26,105 @@ as static assets on Cloudflare. Live at
 
 ![md-converter rendering a themed-markdown document in the dossier theme — H2 sections as tabs down the left rail, a numbered section heading, and a bulleted body](https://raw.githubusercontent.com/jedbjorn/md-converter/main/docs/images/what-it-does.png)
 
-- **Themed rendering** — nine built-in themes (editorial, risograph, bauhaus,
-  terminal, dossier, almanac, manuscript, neongrid, atelier), each a full
-  color + typography system you can override live from the Style sidebar.
+- **Live styling** — open **Style** to filter themes by light or dark, preview
+  their fonts and colors, or customize the selected theme.
+- **Two layouts** — each `##` section becomes a tab in **Doc** or a slide in
+  **Deck**. The selected section stays in view when you switch.
 - **Themed-Markdown contract** — YAML frontmatter, H2 tabs, callouts, stat
   cards, mermaid + linear diagrams, and `class1`–`class4` accents.
-- **Three ways in** — upload a `.md` file, ride a doc inline in the URL
-  (`?c=`, gzip + base64url), or point at a live document on GitHub (`?url=`).
-- **Export** — download standalone HTML or a shareable config.
+- **Live editing** — choose **Edit** to write alongside the preview. You can
+  also upload Markdown, open a document in a link (`#c=`) or load one from
+  public GitHub (`?url=`).
+- **Export** — download Markdown, standalone HTML or a theme config.
+  **Style → Print / PDF** opens the browser print dialog. Choose **Save as PDF**
+  for a file. Documents print all sections. Decks start each slide on a new
+  landscape page and let long slides continue onto another sheet.
+
+## Give the authoring guide to your agent
+
+Point your agent at `/themed-markdown.skill.md` on the running app or hand it
+[the guide](docs/spec/themed-markdown.skill.md). Ask it to write the document,
+create the artwork, and check the references. [Night shift](static/observatory.md)
+is a complete example with [local assets](static/graphics).
+
+All themes support a `graphics` list in the YAML header. For example, a document
+with a `## First light` section can use the following fields.
+
+```yaml
+graphics:
+  - src: graphics/observatory.svg
+    alt: An observatory under a star field
+    still: graphics/observatory-still.svg
+  - src: graphics/sun.svg
+    alt: Sunrise
+    section: first-light
+```
+
+Use a direct HTTPS image URL for pasted or uploaded documents. For GitHub
+sources, paths resolve relative to the Markdown file. The example uses files
+served by this app. An upload cannot read neighbouring files on your computer.
+For offline HTML, keep relative assets beside the export in matching folders.
+External URLs stay linked and can contact their hosts when a reader opens the
+page. The browser renders SVG as an image. Self-contained CSS and SVG animation
+are supported. Supply a separate `still` for print and reduced motion.
+
+Images sharing a section appear side by side and replace the default group
+on that tab or slide. For a full-size figure, use ordinary Markdown image
+syntax under the relevant heading.
+
+## Diagrams
+
+For a finished diagram, use a `diagram` fence with YAML fields under any H2.
+Use a direct HTTPS URL for a remote image. The browser requests it from the
+host without sending a referrer. HTML exports retain the link. Include a
+`still` image for print and reduced motion when supplying an animated SVG.
+
+````markdown
+```diagram
+src: graphics/spectrum.svg
+still: graphics/spectrum-still.svg
+alt: A prism splits starlight into bands that reach the detector.
+caption: The detector measures the intensity of each band.
+```
+````
+
+For diagrams drawn locally, add `animate` after `mermaid` or `linear` on
+the opening fence. Motion briefly traces solid flowchart connections or
+highlights each step in order. It runs only on screen when the reader
+allows motion. See [all three examples](static/diagrams.md).
+
+## Try a theme
+
+Choose **Edit** to change the starter text. Keep the header with `title` and
+`tags`. When you paste plain Markdown, **Add header** supplies those fields.
+While a header is incomplete, the preview keeps the last valid document.
+**Revert** restores the text from when you opened the editor. **Done** closes
+the editor. Save your work with **Download .md** or Ctrl/Cmd+S in the editor
+before leaving. The app keeps edits in memory and has no draft autosave.
+
+In **Style → Colors**, check the text, secondary text and accent against the
+main background. The 4.5:1 target covers normal text. These three checks
+cannot determine the accessibility of an entire document.
+
+To keep several custom styles, enter a **Theme file name** near the bottom
+of **Style**, choose **Export config** and use **Import config** to restore
+any file. JSON files hold only the theme ID, color and font overrides, and
+format version. **Remember this style on this device** saves one such config
+in localStorage. It starts off for new visitors. An existing saved style
+remains enabled until you uncheck the option, which removes the entry.
+
+| Light theme                          | Best for                       | Design                                               |
+| ------------------------------------ | ------------------------------ | ---------------------------------------------------- |
+| [Drafting](docs/images/drafting.png) | Engineering notes and diagrams | Blue grid, numbered sections and IBM Plex            |
+| [Canopy](docs/images/canopy.png)     | Field notes and reading guides | Mint paper, leaf markers and Fraunces headings       |
+| [Sorbet](docs/images/sorbet.png)     | Talks and creative briefs      | Lilac paper, bold Syne headings and offset borders   |
+| [Riviera](docs/images/riviera.png)   | Travel guides and itineraries  | Illustrated coast, ivory paper and italic serif type |
+
+The other light themes are Editorial, Bauhaus, Risograph, Almanac and Manuscript.
+For a dark background, choose Terminal, Atelier, Dossier, Neon Grid or Exposé.
+Switching themes clears custom overrides. **Export config** saves your colors
+and type choices for reuse. Configs accept hex colors and comma-separated font
+families. The importer skips unsupported values such as CSS expressions.
 
 ## Embed your own README with a badge
 
@@ -76,7 +167,7 @@ you get both in one shot:
 
 - **[Download the themed-markdown skill](https://raw.githubusercontent.com/jedbjorn/md-converter/main/docs/spec/themed-markdown.skill.md)**
   (raw `.md`), or browse it [in the repo](docs/spec/themed-markdown.skill.md).
-- Or click **Download skill** inside the app (Style sidebar) for the same file.
+- Or click **Download Skill for AI** inside the app (Style sidebar) for the same file.
 
 This README itself follows the contract — that's why its own badge renders.
 
@@ -116,28 +207,38 @@ last case, rewrite the doc against the contract (download the skill above).
 
 ## Share what you're viewing
 
-Every rendered doc has a shareable link — no account, no server, no auth.
+**Copy share link** includes the selected section, layout and built-in theme.
+Use **Export HTML** to preserve custom colors and fonts. The downloaded file
+contains the styles, navigation and rendered diagrams. Web fonts and linked
+media still need network access.
 
-- **Embedded pages keep their link.** Open a doc via `?url=` and the address bar
-  stays that link — copy it from the bar or your browser's share button. Reload
-  re-fetches, so it always reflects the live source on GitHub.
-- **"Copy share link" works for any doc.** The button in the Style sidebar
-  copies a link to whatever is on screen. A GitHub-sourced doc copies as the
-  tidy `?url=` form; an uploaded or pasted doc is packed into a self-contained
-  `?c=` link (gzip + base64url) that carries the whole document in the URL — so
-  it opens for anyone, even a file that never left your machine. Very large docs
-  exceed a practical URL length; host those on public GitHub and share the
-  `?url=` form instead.
+- An unedited GitHub document keeps a `?url=` link. Opening it fetches the
+  live file. Editing it produces a local copy. Its share link includes the
+  updated text and original repository path to resolve relative media.
+- Local copies use the URL fragment (`#c=`, gzip + base64url). Browsers omit
+  the fragment from HTTP requests. **Anyone with the full link can read
+  the text.** Clipboard and history may retain it. Older `?c=` links still
+  work and send their query to the host. Keep private documents out of
+  share links. Share a file directly for large documents.
 
 ## Develop
 
+Use the Node 22 release selected by `.nvmrc` (at least 22.17).
+
+```sh
+npm ci
+npm run dev
+npm run verify     # formatting, Svelte diagnostics, Vitest and static build
+npx playwright install chromium --only-shell
+npm run test:e2e   # starts a local preview of the last build
+npm audit
 ```
-npm install
-npm run dev        # dev server
-npm test           # vitest
-npm run build      # static build → ./build
-npm run preview    # preview the production build
-```
+
+The Checks workflow runs on pull requests and pushes to main. It also checks
+for high or critical npm advisories. Dependabot proposes weekly updates.
+When adding a theme, create `src/themes/<id>/tokens.json` and `styles.css`,
+then add its id to `themeIds` in `src/lib/themes/types.ts`. CSS variables come
+from the token file. Verify both layouts and the HTML download.
 
 Deploys as Cloudflare static assets — see [`docs/deploy.md`](docs/deploy.md).
 Stack: SvelteKit (static adapter), markdown-it, mermaid, Cloudflare Workers

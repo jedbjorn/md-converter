@@ -1,3 +1,4 @@
+import { parseGraphics } from './graphics';
 import yaml from 'js-yaml';
 import type { Frontmatter } from './types';
 
@@ -6,7 +7,7 @@ export interface FrontmatterResult {
 	body: string;
 }
 
-const FM_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
+const FM_RE = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
 export function extractFrontmatter(source: string): FrontmatterResult {
 	const match = source.match(FM_RE);
@@ -28,9 +29,9 @@ export function extractFrontmatter(source: string): FrontmatterResult {
 		title: data.title,
 		tags: data.tags.map(String)
 	};
+	if (data.graphics !== undefined) frontmatter.graphics = parseGraphics(data.graphics);
 	if (typeof data.date === 'string') frontmatter.date = data.date;
-	else if (data.date instanceof Date)
-		frontmatter.date = data.date.toISOString().slice(0, 10);
+	else if (data.date instanceof Date) frontmatter.date = data.date.toISOString().slice(0, 10);
 	if (typeof data.project === 'string') frontmatter.project = data.project;
 	if (typeof data.purpose === 'string') frontmatter.purpose = data.purpose;
 

@@ -23,7 +23,7 @@ After the first deploy lands at `md-converter.<your-subdomain>.workers.dev`:
 
 ## Node version
 
-`.nvmrc` pins Node `22` so CF's build environment matches local. Bump it there when you bump local.
+`.nvmrc` pins Node `22` so CF's build environment matches local. Use Node 22.17 or newer. Run `npm ci`, `npm run verify` and `npm run test:e2e` before deploying. See the [development setup](../README.md#develop) for browser installation.
 
 ## What ships per push
 
@@ -36,12 +36,9 @@ CF Pages keeps every deployment. **Project → Deployments → ⋯ → Rollback*
 ## Verifying a deploy
 
 After a build completes:
+
 - Open `https://md-converter.designs-os.com/`
 - Open the sidebar (top-right "Style" button)
 - Try Upload markdown with `docs/themed-examples/converter-spec.md`
-- Switch through all 5 themes
-- Export HTML — confirm the downloaded file opens standalone
-
-## Cost
-
-Cloudflare Pages free tier: 500 builds/month, unlimited bandwidth, unlimited requests. This app fits well under that for normal use.
+- Filter by Light and Dark, switch themes, and check Doc and Deck layouts
+- Export HTML and check section navigation and diagrams in the downloaded file

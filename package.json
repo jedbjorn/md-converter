@@ -7,32 +7,42 @@
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
-		"prepare": "svelte-kit sync || echo ''",
+		"prepare": "svelte-kit sync",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check .",
 		"format": "prettier --write .",
 		"test": "vitest run",
-		"test:watch": "vitest"
+		"test:watch": "vitest",
+		"test:e2e": "playwright test",
+		"verify": "npm run lint && npm run check && npm test && npm run build"
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-static": "^3.0.10",
-		"@sveltejs/kit": "^2.57.0",
-		"@sveltejs/vite-plugin-svelte": "^7.0.0",
+		"@playwright/test": "^1.66.0",
+		"@sveltejs/adapter-static": "^4.0.1",
+		"@sveltejs/kit": "^3.5.2",
+		"@sveltejs/vite-plugin-svelte": "^7.3.3",
 		"@types/js-yaml": "^4.0.9",
-		"@types/markdown-it": "^14.1.2",
-		"@types/node": "^25.9.1",
-		"prettier": "^3.8.1",
-		"prettier-plugin-svelte": "^3.5.1",
-		"svelte": "^5.55.2",
-		"svelte-check": "^4.4.6",
-		"typescript": "^6.0.2",
-		"vite": "^8.0.7",
-		"vitest": "^4.1.7"
+		"@types/markdown-it": "^14.2.0",
+		"@types/node": "^22.20.8",
+		"prettier": "^3.10.2",
+		"prettier-plugin-svelte": "^3.5.2",
+		"svelte": "^5.61.0",
+		"svelte-check": "^4.8.0",
+		"typescript": "^6.0.3",
+		"vite": "^8.4.2",
+		"vitest": "^4.1.12"
 	},
 	"dependencies": {
-		"js-yaml": "^4.1.1",
-		"markdown-it": "^14.2.0",
-		"mermaid": "^11.15.0"
+		"d3-transition": "^3.0.2",
+		"js-yaml": "^4.3.3",
+		"markdown-it": "^14.3.3",
+		"mermaid": "^12.4.1"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"engines": {
+		"node": ">=22.17.0"
 	}
 }

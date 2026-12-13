@@ -2,7 +2,22 @@ import type Token from 'markdown-it/lib/token.mjs';
 
 export type ClassName = 'class1' | 'class2' | 'class3' | 'class4';
 
+export interface ImageSource {
+	src: string;
+	alt: string;
+	still?: string;
+}
+
+export interface Diagram extends ImageSource {
+	caption?: string;
+}
+
+export interface Graphic extends ImageSource {
+	section?: string;
+}
+
 export interface Frontmatter {
+	graphics?: Graphic[];
 	title: string;
 	tags: string[];
 	date?: string;
@@ -11,6 +26,8 @@ export interface Frontmatter {
 }
 
 export interface Tab {
+	/** Zero-based source line of the section heading, including frontmatter. */
+	sourceLine?: number;
 	heading: string;
 	slug: string;
 	tokens: Token[];

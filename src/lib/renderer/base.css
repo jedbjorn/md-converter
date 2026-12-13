@@ -64,6 +64,8 @@ body {
    the column. Scoped to rendered content so it never touches nav/layout. */
 .tab-panel {
 	overflow-wrap: break-word;
+	/* Fragment navigation should leave the title below the sticky phone bar. */
+	scroll-margin-block-start: 100vh;
 }
 
 /* Wide tables scroll within this box (themed scrollbar) instead of widening the
@@ -103,6 +105,10 @@ body {
 	max-width: min(100%, 950px);
 	height: auto;
 	margin-inline: 0;
+}
+
+.print-video {
+	display: none;
 }
 
 /* Inline video: same preview envelope as block images (capped 950px, natural
@@ -169,5 +175,97 @@ body {
 		width: auto;
 		white-space: nowrap;
 		padding: 0.8rem 1rem;
+	}
+}
+
+/* Author artwork uses native image rendering and keeps its aspect ratio.
+   Put it inside the section when the sidebar becomes a narrow sticky bar. */
+.md-graphics {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.65rem;
+}
+.md-graphics[hidden],
+.tab-panel > .md-graphics {
+	display: none;
+}
+.md-graphics picture {
+	flex: 1;
+	min-width: 0;
+}
+.md-graphics picture img {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: auto;
+	max-height: min(14rem, 26vh);
+	object-fit: contain;
+	margin: 0;
+}
+.sidebar > .md-graphics {
+	margin: 0 1.65rem 1.5rem;
+}
+@media (max-width: 900px) {
+	.sidebar > .md-graphics {
+		display: none;
+	}
+	.tab-panel > .md-graphics {
+		display: flex;
+		margin: 0 auto 1.4rem;
+		max-width: 32rem;
+	}
+}
+
+/* Linked diagrams use the theme's diagram frame without invoking Mermaid. */
+.md-diagram.mermaid-wrap {
+	margin-inline: 0;
+	padding: clamp(0.65rem, 2vw, 1.5rem);
+}
+.md-diagram picture img {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: auto;
+	margin: 0;
+	filter: none;
+	border: none;
+}
+.md-diagram figcaption {
+	margin-top: 0.8rem;
+	text-align: center;
+	color: var(--text-soft);
+	font-size: 0.9em;
+}
+
+/* Start when the section becomes visible, including in exported decks. */
+@media (prefers-reduced-motion: no-preference) {
+	:is(.slide, .tab-panel).active .md-animate .flowchart-link.edge-pattern-solid {
+		animation: md-flow 1.5s linear 3;
+	}
+	@keyframes md-flow {
+		from {
+			stroke-dasharray: 10 5;
+			stroke-dashoffset: 45;
+		}
+		to {
+			stroke-dasharray: 10 5;
+			stroke-dashoffset: 0;
+		}
+	}
+	:is(.slide, .tab-panel).active .md-animate .linear-step {
+		animation: md-step 0.85s ease-in-out;
+	}
+	@keyframes md-step {
+		0%,
+		100% {
+			outline: 2px solid transparent;
+			outline-offset: -2px;
+		}
+		45%,
+		60% {
+			outline: 2px solid var(--accent);
+			outline-offset: -2px;
+		}
 	}
 }

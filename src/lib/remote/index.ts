@@ -1,5 +1,5 @@
 // Remote-content deep links — open a markdown doc straight into the app via a
-// `?url=` query param. Sibling to the `?c=` inline deep link, but for docs that
+// `?url=` query param. Sibling to the `#c=` inline deep link, but for docs that
 // are too large to ride in the URL or that should always reflect their live
 // source (e.g. a project README on `main`).
 //
@@ -36,22 +36,27 @@ export function validateRemoteUrl(raw: string): string {
 		throw new Error('Only https URLs are supported');
 	}
 
-	const segments = url.pathname.replace(/^\/+/, '').split('/');
-
-	if (url.hostname === RAW_HOST) {
-		return url.toString();
+	if (url.username || url.password || url.port) {
+		throw new Error('Use a public GitHub URL without credentials or a custom port');
+	}
+	const isRaw = url.hostname === RAW_HOST;
+	if (!isRaw && !GH_HOSTS.has(url.hostname)) {
+		throw new Error('Only GitHub (github.com / raw.githubusercontent.com) documents are allowed');
 	}
 
-	if (GH_HOSTS.has(url.hostname)) {
-		// /<owner>/<repo>/(blob|raw)/<ref>/<path...>  →  raw.githubusercontent.com/<owner>/<repo>/<ref>/<path...>
-		const [owner, repo, kind, ...rest] = segments;
-		if (!owner || !repo || (kind !== 'blob' && kind !== 'raw') || rest.length === 0) {
-			throw new Error('Link a file (a /blob/ or /raw/ URL), not a repo page');
-		}
-		return `https://${RAW_HOST}/${owner}/${repo}/${rest.join('/')}`;
+	const [owner, repo, ...path] = url.pathname.slice(1).split('/');
+	const kind = isRaw ? 'raw' : path.shift();
+	// Both forms must name a ref followed by a nonempty file path.
+	if (
+		!owner ||
+		!repo ||
+		(kind !== 'blob' && kind !== 'raw') ||
+		path.length < 2 ||
+		path.includes('')
+	) {
+		throw new Error('Link a file (a /blob/ or /raw/ URL), not a repo page');
 	}
-
-	throw new Error('Only GitHub (github.com / raw.githubusercontent.com) documents are allowed');
+	return isRaw ? url.toString() : `https://${RAW_HOST}/${owner}/${repo}/${path.join('/')}`;
 }
 
 /** Read the `url` param from a query string, or null when absent. */

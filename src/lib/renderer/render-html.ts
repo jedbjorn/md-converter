@@ -1,6 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
-import type { ClassName, LinearStep, StatCard } from '../parser/types';
+import type { ClassName, Diagram, LinearStep, StatCard } from '../parser/types';
 import { currentOrigin, opensInNewTab } from './link-target';
 
 /** Render options. `origin` overrides the page origin used to classify links (null = none). */
@@ -48,19 +48,34 @@ md.renderer.rules.stats_block = (tokens, idx) => {
 };
 
 md.renderer.rules.linear_block = (tokens, idx) => {
-	const steps = (tokens[idx].meta as { steps: LinearStep[] }).steps;
+	const { steps, animate } = tokens[idx].meta as { steps: LinearStep[]; animate: boolean };
+	// Keep the full sequence under five seconds, even with many steps.
+	const interval = Math.min(850, 4000 / steps.length);
 	const inner = steps
-		.map((s) => `<div class="linear-step${s.cls ? ' ' + s.cls : ''}">${esc(s.text)}</div>`)
+		.map((step, index) => {
+			const delay = animate ? ` style="animation-delay:${index * interval}ms"` : '';
+			const cls = step.cls ? ' ' + step.cls : '';
+			return `<div class="linear-step${cls}"${delay}>${esc(step.text)}</div>`;
+		})
 		.join('');
-	return `<div class="linear">${inner}</div>\n`;
+	return `<div class="linear${animate ? ' md-animate' : ''}">${inner}</div>\n`;
+};
+
+md.renderer.rules.diagram_block = (tokens, idx) => {
+	const { src, alt, still, caption } = tokens[idx].meta as Diagram;
+	const fallback = still
+		? `<source media="print, (prefers-reduced-motion: reduce)" srcset="${esc(still)}">`
+		: '';
+	const label = caption ? `<figcaption>${esc(caption)}</figcaption>` : '';
+	return `<figure class="md-diagram mermaid-wrap"><picture>${fallback}<img src="${esc(src)}" alt="${esc(alt)}" referrerpolicy="no-referrer"></picture>${label}</figure>\n`;
 };
 
 md.renderer.rules.mermaid_block = (tokens, idx) => {
-	const source = (tokens[idx].meta as { source: string }).source;
+	const { source, animate } = tokens[idx].meta as { source: string; animate: boolean };
 	// Source must be raw (escape would corrupt mermaid syntax); mermaid.js parses
 	// its own input. The wrapper class is .mermaid; .mermaid-wrap provides theme
 	// padding/background. Both classes match the four reference templates.
-	return `<div class="mermaid-wrap"><div class="mermaid">${esc(source)}</div></div>\n`;
+	return `<div class="mermaid-wrap${animate ? ' md-animate' : ''}"><div class="mermaid">${esc(source)}</div></div>\n`;
 };
 
 md.renderer.rules.video_block = (tokens, idx) => {
@@ -69,7 +84,7 @@ md.renderer.rules.video_block = (tokens, idx) => {
 	// content-type from the response, so `src` on the element is enough (a typed
 	// <source> would force us to guess). controls + playsinline + metadata preload
 	// match how the source README renders on GitHub.
-	return `<div class="video-wrap"><video class="md-video" src="${esc(src)}" controls playsinline preload="metadata"></video></div>\n`;
+	return `<div class="video-wrap"><video class="md-video" src="${esc(src)}" controls playsinline preload="metadata"></video><a class="print-video" href="${esc(src)}">Video · ${esc(src)}</a></div>\n`;
 };
 
 // Block images become figures. markdown-it emits an image-only paragraph as

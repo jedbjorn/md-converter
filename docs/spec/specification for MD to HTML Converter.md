@@ -1,4 +1,5 @@
 # Markdown → HTML Converter
+
 ## Product Specification
 
 **Version:** 0.2
@@ -53,23 +54,25 @@ purpose: Brief description
 ```
 
 **Required fields:**
+
 - `title` — document title
 - `tags` — array of strings (may be empty)
 
 **Optional fields:**
+
 - `date` — ISO 8601 date string
 - `project` — project name
 - `purpose` — short description of the document's intent
 
-Optional fields render as footer metadata in the HTML output.
+These three fields render as footer metadata. The optional `graphics` list supplies header illustrations (§2.6).
 
 ### 2.2 Document Structure
 
-| Markdown | Role | Rendered As |
-|----------|------|-------------|
-| `# Title` | Document title (once, at top) | Captured as `docTitle`; falls back to `frontmatter.title` if omitted |
-| `## Section` | Major section | Sidebar tab; section text becomes the tab label and the panel's H1 |
-| `### Heading` | Subsection within a section | `<h3>` inside tab content |
+| Markdown      | Role                          | Rendered As                                                          |
+| ------------- | ----------------------------- | -------------------------------------------------------------------- |
+| `# Title`     | Document title (once, at top) | Captured as `docTitle`; falls back to `frontmatter.title` if omitted |
+| `## Section`  | Major section                 | Sidebar tab; section text becomes the tab label and the panel's H1   |
+| `### Heading` | Subsection within a section   | `<h3>` inside tab content                                            |
 
 H4–H6 are not supported.
 
@@ -81,13 +84,13 @@ H4–H6 are not supported.
 
 ### 2.3 Inline Formatting
 
-| Syntax | Meaning |
-|--------|---------|
-| `**text**` | Strong emphasis |
-| `*text*` | Soft emphasis |
-| `~~text~~` | Strikethrough |
-| `` `text` `` | Inline code |
-| `[text](url)` | Hyperlink |
+| Syntax        | Meaning         |
+| ------------- | --------------- |
+| `**text**`    | Strong emphasis |
+| `*text*`      | Soft emphasis   |
+| `~~text~~`    | Strikethrough   |
+| `` `text` ``  | Inline code     |
+| `[text](url)` | Hyperlink       |
 
 ### 2.4 Lists
 
@@ -113,16 +116,21 @@ Standard GFM pipe tables.
 ![alt text](https://url.com/image.png)
 ```
 
-URL only (no relative paths). The standalone-caption pattern (italic line after an image becoming a `<figcaption>`) is deferred — see §11.
+Use direct HTTPS sources or relative paths from a GitHub document. A standalone image title becomes its caption.
+
+Optional `graphics` in the YAML header accepts a list of objects with required `src` and `alt` strings. An empty alt string marks decoration. A `still` image takes precedence for print or reduced motion. The renderer uses native picture and image elements and omits the referrer. CSS or declarative SVG animation may run within the image. External resources remain linked in HTML exports.
+
+A `section` slug scopes an entry to one tab or slide. A matching group replaces the unscoped group. Items in each group follow declaration order. Doc puts the active group in the sidebar or under the heading on narrow screens. Deck puts it in the slide header. Printed documents show the default once and section graphics at their own headings.
 
 ### 2.7 Code Blocks
 
 Fenced code blocks with a language hint.
 
-```
+````
 ```language
 code here
-```
+````
+
 ```
 
 ### 2.8 Color Class System
@@ -134,8 +142,10 @@ Classes are used by callouts, stat cards, mermaid nodes, and linear diagram step
 ### 2.9 Callouts
 
 ```
+
 > [!class1]
 > Callout content
+
 ```
 
 Replace `class1` with any of the four classes.
@@ -145,6 +155,7 @@ Replace `class1` with any of the four classes.
 Stat cards are grouped in a `stats` fenced block.
 
 ```
+
 ```stats
 :::class1
 value: 87%
@@ -154,6 +165,7 @@ description: Up 12% from last quarter
 value: 1.2M
 label: Active users
 ```
+
 ```
 
 **Per-card fields:**
@@ -163,15 +175,22 @@ label: Active users
 
 A block may contain one or more cards.
 
-### 2.11 Mermaid Diagrams
+### 2.11 Linked and Mermaid Diagrams
+
+A `diagram` fence contains a YAML mapping with `src` and descriptive `alt` strings. Optional `still` and `caption` strings supply a print and reduced-motion image and a plain-text caption. The renderer uses the same source rules as header graphics (§2.6). Linked files remain external in HTML exports.
+
+Add `animate` to the opening `mermaid` or `linear` fence to briefly animate solid flowchart edges or highlight successive steps. Both options respect reduced motion and stay static in print.
+
 
 Standard mermaid syntax in a fenced block. Nodes may be assigned classes using `:::classN`.
 
 ```
+
 ```mermaid
 graph LR
   A[Start]:::class1 --> B[Middle]:::class2 --> C[End]:::class3
 ```
+
 ```
 
 The renderer injects a `classDef` preamble (see §8.2) so `:::class1`–`:::class4` bind to the active theme's colors automatically.
@@ -181,10 +200,12 @@ The renderer injects a `classDef` preamble (see §8.2) so `:::class1`–`:::clas
 A simplified linear flow / timeline syntax.
 
 ```
+
 ```linear
 Step 1 :::class1 -> Step 2 :::class2 -> Step 3 :::class3
 ```
-```
+
+````
 
 Steps are separated by `->`. Each step may optionally be tagged with a class.
 
@@ -218,7 +239,7 @@ The renderer emits a consistent HTML structure regardless of theme. Theme differ
 1. Extract and parse frontmatter (YAML via `js-yaml`)
 2. Walk the markdown-it token stream
 3. Group content under H2 boundaries (tabs)
-4. Detect and transform custom block fences (`stats`, `linear`, `mermaid`)
+4. Detect and transform custom block fences (`stats`, `linear`, `mermaid`, `diagram`)
 5. Detect callout syntax (`> [!classN]`) and convert to callout tokens
 6. Detect task list items (`- [ ]` / `- [x]`) and annotate
 7. Return IR: `{ frontmatter, title, tabs: [{ heading, slug, tokens }] }`
@@ -258,7 +279,7 @@ The rendered HTML follows this structural pattern. Theme stylesheets target the 
     </footer>
   </main>
 </div>
-```
+````
 
 **Tab markers.** The `<span class="tab-num"></span>` is emitted empty. Each theme fills it via CSS counter (`counter(md-tab, upper-roman)`, `decimal-leading-zero`, etc.) so marker style stays theme-owned. Themes may also hide `.tab-num` entirely and use `button::before` for a different marker (Terminal does this with `~/`).
 
@@ -267,49 +288,54 @@ The rendered HTML follows this structural pattern. Theme stylesheets target the 
 Each markdown construct maps to a stable HTML pattern that all themes share.
 
 **Callouts:**
+
 ```html
 <div class="callout callout-class1">
-  <p>content</p>
+	<p>content</p>
 </div>
 ```
 
 **Stat cards:**
+
 ```html
 <div class="stats">
-  <div class="stat-card class1">
-    <div class="stat-value">87%</div>
-    <div class="stat-label">User satisfaction</div>
-    <div class="stat-desc">Up 12% from last quarter</div>
-  </div>
-  ...
+	<div class="stat-card class1">
+		<div class="stat-value">87%</div>
+		<div class="stat-label">User satisfaction</div>
+		<div class="stat-desc">Up 12% from last quarter</div>
+	</div>
+	...
 </div>
 ```
 
 `stat-desc` is omitted when the card has no `description`.
 
 **Linear diagrams:**
+
 ```html
 <div class="linear">
-  <div class="linear-step class1">Step 1</div>
-  <div class="linear-step class2">Step 2</div>
-  ...
+	<div class="linear-step class1">Step 1</div>
+	<div class="linear-step class2">Step 2</div>
+	...
 </div>
 ```
 
 **Mermaid diagrams:**
+
 ```html
 <div class="mermaid-wrap">
-  <div class="mermaid">{source}</div>
+	<div class="mermaid">{source}</div>
 </div>
 ```
 
 Mermaid.js renders client-side and replaces the inner div's text with an inline `<svg>`. The renderer injects a `classDef` preamble (see §8.2) so `:::classN` references in the diagram bind to the active theme's colors.
 
 **Task lists:**
+
 ```html
 <ul class="task-list">
-  <li><span class="task-checkbox"></span><span>Task text</span></li>
-  <li class="done"><span class="task-checkbox done"></span><span class="done">Done text</span></li>
+	<li><span class="task-checkbox"></span><span>Task text</span></li>
+	<li class="done"><span class="task-checkbox done"></span><span class="done">Done text</span></li>
 </ul>
 ```
 
@@ -329,34 +355,34 @@ CSS variable names are kebab-case and match the JSON keys 1:1.
 
 ```json
 {
-  "name": "Editorial",
-  "mode": "light",
-  "colors": {
-    "bg": "#F5F1E8",
-    "bg-2": "#EFE9DA",
-    "bg-3": "#EFE9DA",
-    "text": "#1A1612",
-    "text-soft": "#4A413A",
-    "rule": "#C9BFA8",
-    "rule-soft": "#C9BFA8",
-    "accent": "#C8553D",
-    "class1": "#C8553D",
-    "class2": "#588B8B",
-    "class3": "#C99846",
-    "class4": "#6B4F8F"
-  },
-  "typography": {
-    "font-display": "'DM Serif Display', Georgia, serif",
-    "font-body": "'Source Serif 4', Georgia, serif",
-    "font-mono": "'JetBrains Mono', monospace"
-  },
-  "fontsHref": "https://fonts.googleapis.com/css2?..."
+	"name": "Editorial",
+	"mode": "light",
+	"colors": {
+		"bg": "#F5F1E8",
+		"bg-2": "#EFE9DA",
+		"bg-3": "#EFE9DA",
+		"text": "#1A1612",
+		"text-soft": "#4A413A",
+		"rule": "#C9BFA8",
+		"rule-soft": "#C9BFA8",
+		"accent": "#C8553D",
+		"class1": "#C8553D",
+		"class2": "#588B8B",
+		"class3": "#C99846",
+		"class4": "#6B4F8F"
+	},
+	"typography": {
+		"font-display": "'DM Serif Display', Georgia, serif",
+		"font-body": "'Source Serif 4', Georgia, serif",
+		"font-mono": "'JetBrains Mono', monospace"
+	},
+	"fontsHref": "https://fonts.googleapis.com/css2?..."
 }
 ```
 
 `fontsHref` is optional but every bundled theme provides one.
 
-Themes that don't visually need every color (e.g. Editorial doesn't reference `--bg-3`) simply omit it from their `:root`; the JSON declares the full schema for the style sidebar.
+The registry creates the complete `:root` rule from JSON for all layouts and exports. Keep theme-specific decoration in the stylesheet.
 
 ### 4.3 Token Application
 
@@ -364,13 +390,8 @@ Tokens are applied as CSS custom properties on `:root`. Sidebar overrides write 
 
 ### 4.4 Bundled Themes
 
-Five themes ship:
-
-1. **Editorial** (light) — magazine/literary aesthetic; DM Serif Display + Source Serif 4
-2. **Bauhaus** (light) — Swiss-grid technical; Archivo + IBM Plex
-3. **Terminal** (dark) — cyberpunk monospace; Syne + JetBrains Mono
-4. **Atelier** (dark) — luxe architectural; Cormorant Garamond + Manrope
-5. **Dossier** (dark) — quiet-technical-warm; Fraunces italic numerals + DM Sans
+- **Light** — Editorial, Bauhaus, Risograph, Almanac, Manuscript, Drafting, Canopy, Sorbet and Riviera.
+- **Dark** — Terminal, Atelier, Dossier, Neon Grid and Exposé.
 
 Each theme is `src/themes/<id>/{styles.css, tokens.json}`.
 
@@ -378,7 +399,7 @@ Each theme is `src/themes/<id>/{styles.css, tokens.json}`.
 
 1. Create `src/themes/<id>/styles.css` targeting the canonical class skeleton
 2. Create `src/themes/<id>/tokens.json` matching the schema in §4.2
-3. Add the id to `ThemeId` and register in `src/lib/themes/index.ts`
+3. Add the id to `themeIds` in `src/lib/themes/types.ts`. The registry imports each pair via Vite. Drafting, Canopy, Sorbet and Riviera also share `src/themes/light-base.css`. An optional `artwork.svg` in the theme directory is embedded as `--artwork` for offline use.
 
 No changes to parser or renderer.
 
@@ -394,14 +415,14 @@ The style sidebar lets users adjust the active theme's tokens in real time. Chan
 
 A right-edge slide-in panel toggled by a floating "Style" button (Esc closes).
 
-**Theme** — five swatches (background + accent dot) with active state styling.
+**Theme** — filter by All, Light or Dark. Each swatch previews the display face, background, text and four accents.
 
 **Colors** — one row per canonical color token (12 total: `bg`, `bg-2`, `bg-3`, `text`, `text-soft`, `rule`, `rule-soft`, `accent`, `class1`–`class4`). Each row pairs a native color picker with a hex text input that stay in sync, plus a reset arrow that appears only when the value is overridden.
 
-**Typography** — three font fields: `font-display`, `font-body`, `font-mono`. Each is a grouped `<select>` over a curated face list (every face is preloaded by some bundled theme, so picking any of them works across all themes), plus a "Custom…" option that reveals a free-text input for any CSS `font-family` string.
+**Typography** — three font fields: `font-display`, `font-body`, `font-mono`. Each is a grouped `<select>` over a curated face list (opening the panel loads the bundled font stylesheets), plus a "Custom…" option that reveals a free-text input for a comma-separated list of font families.
 
-**Top actions** — Upload markdown / Export HTML / Export config / Import config / Download Skill for AI.
-**Footer action** — Reset overrides.
+**Top actions** — Upload markdown, Download starter Markdown, Copy share link, Export HTML and Print / PDF.
+**Footer actions** — Reset overrides, Export config, Import config and Download Skill for AI.
 
 Picking a theme clears overrides (fresh start). Reset overrides clears them without changing theme.
 
@@ -425,7 +446,7 @@ Config shape (see `src/lib/export/json-config.ts`):
 ```
 
 **Export:** downloads as `md-converter-<theme>.config.json`.
-**Import:** file picker; validated against the schema (unknown keys filtered, non-string values dropped, unknown theme rejected).
+**Import:** file picker; validated against the schema (unknown keys and invalid values dropped, unknown theme rejected, only hex colors and literal font families accepted).
 
 The same shape is used for localStorage persistence (§8.4).
 
@@ -448,6 +469,7 @@ The skill body is short (~700 tokens including the example) to minimize context 
 ### 6.4 AI Output Contract
 
 When the AI follows the guide, its output:
+
 - Begins with valid YAML frontmatter
 - Uses only the markdown constructs defined in §2
 - Applies `class1`–`class4` semantically (the AI's choice of which class fits each piece of content)
@@ -460,22 +482,23 @@ When the AI follows the guide, its output:
 ### 7.1 Implemented (MVP)
 
 - Live markdown rendering from a hardcoded demo fixture
-- Five bundled themes with live switching
+- Light and dark themes with live switching
+- Doc and Deck layouts with shared section links
 - Style sidebar with all controls listed in §5.2 (sizes excepted)
 - Config export / import (JSON)
 - HTML export (self-contained file with embedded CSS, vanilla tab-switch JS, mermaid pre-rendered to inline SVG)
 - themed-markdown Skill download
 - Markdown upload via system file picker
-- localStorage persistence of theme + overrides
+- Optional storage for one style and named JSON files for additional styles
+- Live Markdown editing, preview, revert and download
+- Print and PDF layouts for documents and slide decks
+- Contrast ratios for text, secondary text and accent on the main background
 
 ### 7.2 Deferred
 
 - **Drag-and-drop markdown upload UI** (currently the demo is hardcoded)
-- **Inline markdown editing** within the app
 - **Multi-document projects**
 - **URL-based config sharing**
-- **Print stylesheet variants**
-- **Accessibility audit** (WCAG AA contrast checking on custom configs)
 - **Image captions** (italic line following an image → `<figcaption>`)
 - **Size sliders** in sidebar (themes hard-code font sizes; would need a refactor to use `--size-*` vars)
 - **Mermaid pre-rendering on the server** (currently the HTML export captures already-rendered SVGs from the live DOM)
@@ -489,42 +512,24 @@ When the AI follows the guide, its output:
 ### 8.1 Parser
 
 `markdown-it` in token mode (HTML disabled, linkify enabled), extended with:
+
 - YAML frontmatter extraction via `js-yaml` (browser-safe; replaced gray-matter, which depended on Node's `Buffer`)
-- Custom core rules: `callouts`, `stats` fence, `linear` fence, `mermaid` fence, `tasks`
+- Custom core rules: `callouts`, `stats` fence, `linear` fence, `diagram` fence, `mermaid` fence, `tasks`
 - A tab splitter that walks the token stream and partitions on H2 boundaries
 
 The parser exports the IR shape `{ frontmatter, title, tabs }`. The renderer consumes it via `renderTokens(tokens)` per-tab.
 
 ### 8.2 Mermaid Rendering
 
-`mermaid.js` initializes once per session and is invoked via `renderMermaidAll(colors, textColor, themeMode)` which:
-
-1. Walks every `.mermaid` node in the DOM
-2. Stores the original source in `data-original` (first call only)
-3. Injects a `classDef` preamble that maps `class1`–`class4` to the active theme's colors
-4. Calls `mermaid.run({ querySelector: '.mermaid' })` which replaces source with inline SVG
-
-The renderer fires on mount and on theme / class color changes via a Svelte `$effect`, deferred with `requestAnimationFrame` so the CSS swap lands first.
+`renderMermaidAll` loads Mermaid only for documents containing diagrams. It keeps original source in `data-original`, adds theme classes for supported diagram types, and measures hidden diagrams offscreen. Requests run sequentially so a later theme change wins.
 
 ### 8.3 HTML Export
 
-Exported HTML is fully self-contained:
-- Inlined `base.css` + active theme CSS + `:root { ... }` override rule
-- Google Fonts referenced via `<link>` (not inlined as base64)
-- Mermaid diagrams are pulled from the live DOM as already-rendered inline SVG (no mermaid.js runtime in the export)
-- Vanilla tab-switch JS for click-to-switch behavior (no SvelteKit hydration needed)
-- No external CSS or JS dependencies beyond Google Fonts
-
-Pipeline (`src/lib/export/html-export.ts`):
-1. Caller hands in the live `.layout.outerHTML`
-2. Wrap with `<head>` containing inlined CSS + fonts link
-3. Append `<script>` block with the tab-switch JS
-
-Implication: the export reflects whatever overrides are active at export time.
+The app waits for pending diagrams, then captures the current document or deck. The HTML file includes the layout CSS, theme, validated overrides, rendered SVGs and the shared navigation script. Fonts and linked media remain external resources. Exported navigation supports buttons, keyboard controls and section fragments.
 
 ### 8.4 State Persistence
 
-Active theme + color overrides + font overrides persist to `localStorage` under `md-converter-config-v1`, using the same JSON shape as config export (§5.4). Restore runs once on mount; save fires on every state change. Wrapped in try/catch so a full or disabled localStorage degrades silently.
+The app reads a saved style from `md-converter-config-v1` in localStorage. Remembering styles starts off unless an existing config is restored. Turning the option off removes the entry. The config has the same shape as exported JSON. Markdown drafts stay in memory. Users can download their source before leaving.
 
 ---
 
@@ -564,17 +569,17 @@ Still open:
 
 ## 11. Implementation Status (PRs #1–#9)
 
-| PR | Subject |
-|----|---------|
-| #1 | Scaffold SvelteKit + adapter-static + Prettier |
-| #2 | Parser pipeline: frontmatter, custom plugins, tab splitter |
-| #3 | Canonical renderer + Svelte layout components |
-| #4 | Extract 4 bundled themes + runtime swap |
-| #5 | Dossier (5th theme) from alt-style spec |
-| #6 | Browser-safe frontmatter (gray-matter → js-yaml) |
-| #7 | Style sidebar: theme + color + font controls |
-| #8 | Config + HTML export + live mermaid |
-| #9 | localStorage persistence + Skill download |
+| PR  | Subject                                                    |
+| --- | ---------------------------------------------------------- |
+| #1  | Scaffold SvelteKit + adapter-static + Prettier             |
+| #2  | Parser pipeline: frontmatter, custom plugins, tab splitter |
+| #3  | Canonical renderer + Svelte layout components              |
+| #4  | Extract 4 bundled themes + runtime swap                    |
+| #5  | Dossier (5th theme) from alt-style spec                    |
+| #6  | Browser-safe frontmatter (gray-matter → js-yaml)           |
+| #7  | Style sidebar: theme + color + font controls               |
+| #8  | Config + HTML export + live mermaid                        |
+| #9  | localStorage persistence + Skill download                  |
 
 Source layout:
 
@@ -591,4 +596,4 @@ src/
 docs/spec/                      This file + themed-markdown.skill.md + reference HTML templates
 ```
 
-Test surface: 40 vitest cases across parser (frontmatter, slug, tab splitting, each custom plugin), renderer (each custom HTML rule), and config (round-trip, validation, key filtering).
+Run `npm run verify` and `npm run test:e2e` for the current checks. See [development setup](../../README.md#develop).

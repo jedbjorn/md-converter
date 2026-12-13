@@ -25,6 +25,16 @@ describe('extractFrontmatter', () => {
 		expect(frontmatter.purpose).toBe('X');
 	});
 
+	it('accepts a UTF-8 BOM, CRLF and trailing spaces on delimiter lines', () => {
+		const src = '\uFEFF--- \r\ntitle: T\r\ntags: []\r\n---  \r\n## Section';
+		expect(extractFrontmatter(src).body).toBe('## Section');
+	});
+
+	it('requires the closing delimiter to be on its own line', () => {
+		const src = '---\ntitle: T\ntags: []\n---oops\n## Section';
+		expect(() => extractFrontmatter(src)).toThrow(/Frontmatter/);
+	});
+
 	it('throws when title is missing', () => {
 		const src = `---\ntags: []\n---\n`;
 		expect(() => extractFrontmatter(src)).toThrow(/title/);
@@ -34,6 +44,22 @@ describe('extractFrontmatter', () => {
 		const src = `---\ntitle: T\ntags: nope\n---\n`;
 		expect(() => extractFrontmatter(src)).toThrow(/tags/);
 	});
+});
+
+it('locates real section headings for editor lines with CRLF and fenced examples', () => {
+	const source = [
+		'\uFEFF---',
+		'title: Doc',
+		'tags: []',
+		'---',
+		'',
+		'## Start',
+		'~~~',
+		'## Code',
+		'~~~',
+		'## End'
+	].join('\r\n');
+	expect(parse(source).tabs.map((tab) => tab.sourceLine)).toEqual([5, 9]);
 });
 
 describe('slugify', () => {
@@ -116,6 +142,30 @@ describe('parse: full pipeline', () => {
 		expect(ir.tabs).toHaveLength(1);
 	});
 
+	it('keeps keyed tab ids unique across duplicate, colliding and non-Latin headings', () => {
+		const ir = parse(baseFm + '## Notes\n## Notes 1\n## NOTES!\n## Notes\n## 東京\n## 京都');
+		expect(ir.tabs.map((tab) => tab.slug)).toEqual([
+			'notes',
+			'notes-1',
+			'notes-2',
+			'notes-3',
+			'tab',
+			'tab-1'
+		]);
+		expect(ir.tabs[2].heading).toBe('NOTES!');
+	});
+
+	it('keeps nested headings within quotes and lists without splitting their containers', () => {
+		const ir = parse(baseFm + '## A\n\n> # Quoted title\n> ## Quoted section\n\n- ## Item\n\n## B');
+		expect(ir.title).toBe('Demo');
+		expect(ir.tabs.map((tab) => tab.heading)).toEqual(['A', 'B']);
+		expect(ir.tabs[0].tokens.filter((t) => t.type === 'heading_open')).toHaveLength(3);
+	});
+
+	it('provides a default tab even for a title-only document', () => {
+		expect(parse(baseFm + '# Title').tabs).toEqual([{ heading: '', slug: 'main', tokens: [] }]);
+	});
+
 	it('creates a single default tab when no H2', () => {
 		const src = baseFm + `# Solo\n\nbody text\n\n### sub\n\nmore`;
 		const ir = parse(src);
@@ -129,9 +179,7 @@ describe('parse: full pipeline', () => {
 		const ir = parse(src);
 		// The "orphan paragraph" should NOT appear in any tab
 		const allText = ir.tabs.flatMap((t) =>
-			t.tokens
-				.filter((tok) => tok.type === 'inline')
-				.map((tok) => tok.content)
+			t.tokens.filter((tok) => tok.type === 'inline').map((tok) => tok.content)
 		);
 		expect(allText.some((s) => s.includes('orphan'))).toBe(false);
 		expect(allText.some((s) => s.includes('in tab'))).toBe(true);
@@ -184,5 +232,14 @@ describe('parse: full pipeline', () => {
 		const fences = ir.tabs[0].tokens.filter((t) => t.type === 'fence');
 		expect(fences).toHaveLength(1);
 		expect(fences[0].info.trim()).toBe('ts');
+	});
+
+	it('detects video paths with fragments while preserving explicit Markdown links', () => {
+		const ir = parse(
+			baseFm +
+				'## Media\n\nclip.mp4#t=15\n\n[download](clip.mp4?dl=1)\n\nhttps://example.com/?q=test.mp4'
+		);
+		const videos = ir.tabs[0].tokens.filter((t) => t.type === 'video_block');
+		expect(videos.map((t) => t.meta.src)).toEqual(['clip.mp4#t=15']);
 	});
 });
