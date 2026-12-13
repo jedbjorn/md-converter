@@ -65,13 +65,16 @@ When themes change, update the document and deck screenshots in `site/media/`. C
 
 ## Check the live release
 
-Run these comparisons from the verified app checkout.
+Run these comparisons from the verified app checkout. Cloudflare can insert extra markup into HTML responses. Compare static assets byte for byte and check the canonical URL in each served page.
 
 ```bash
 set -eo pipefail
 app=https://md-converter.designs-os.com
-for file in _app/version.json themed-markdown.skill.md llms.txt diagrams.md observatory.md graphics/spectrum.svg guide/index.html guide/markdown/index.html; do
-  curl -fsSL "$app/${file%index.html}" | cmp - "build/$file"
+for file in _app/version.json themed-markdown.skill.md llms.txt diagrams.md observatory.md graphics/spectrum.svg guide/app.js guide/styles.css; do
+  curl -fsSL "$app/$file" | cmp - "build/$file"
+done
+for path in guide/ guide/markdown/; do
+  curl -fsSL "$app/$path" | grep -F "rel=\"canonical\" href=\"$app/$path\""
 done
 ```
 
