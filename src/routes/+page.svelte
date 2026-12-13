@@ -390,11 +390,11 @@
 		showToast('HTML exported');
 	}
 
-	const SITE_TITLE = 'md-converter – Themed Markdown to Styled, Shareable HTML';
+	const SITE_TITLE = 'Markdown to HTML, slides and PDF converter | md-converter';
 	const SITE_DESCRIPTION =
-		'Turn Markdown into a styled, shareable HTML document in your browser. Choose a light or dark theme, adjust colors and fonts, then share a link or export HTML. Free and open source.';
+		'Convert Markdown into a styled document or slide deck in your browser. Choose a theme, edit text, add diagrams and export HTML or PDF for free. No account needed.';
 	const SITE_JSON_LD =
-		'{"@context":"https://schema.org","@type":"SoftwareApplication","@id":"https://md-converter.designs-os.com/#app","name":"md-converter","url":"https://md-converter.designs-os.com/","description":"A free, open-source web app that renders themed Markdown into styled, shareable HTML, with light and dark themes, share links and standalone HTML export.","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"screenshot":"https://md-converter.designs-os.com/og-image.png","sameAs":"https://github.com/jedbjorn/md-converter","publisher":{"@type":"Organization","@id":"https://designs-os.com/#org","name":"Designs/OS","url":"https://designs-os.com/"}}';
+		'{"@context":"https://schema.org","@type":"SoftwareApplication","@id":"https://md-converter.designs-os.com/#app","name":"md-converter","url":"https://md-converter.designs-os.com/","description":"A free, open-source Markdown converter for documents and slide decks with diagrams, HTML export and print to PDF.","applicationCategory":"DeveloperApplication","operatingSystem":"Web browser","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"screenshot":"https://md-converter.designs-os.com/og-image.png","sameAs":"https://github.com/jedbjorn/md-converter","publisher":{"@type":"Organization","@id":"https://designs-os.com/#org","name":"Designs/OS","url":"https://designs-os.com/"}}';
 </script>
 
 <svelte:head>

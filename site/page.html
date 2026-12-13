@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{{title}}</title>
+		<meta name="description" content="{{description}}" />
+		<meta name="robots" content="index, follow, max-image-preview:large" />
+		<link rel="canonical" href="{{canonical}}" />
+		<meta property="og:url" content="{{canonical}}" />
+		<meta property="og:site_name" content="md-converter" />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content="{{title}}" />
+		<meta property="og:description" content="{{description}}" />
+		<meta
+			property="og:image"
+			content="https://md-converter.designs-os.com/guide/media/drafting-doc.webp"
+		/>
+		<meta
+			property="og:image:alt"
+			content="A Markdown document in Drafting showing the path of starlight through a prism"
+		/>
+		<meta name="twitter:card" content="summary_large_image" />
+		<link rel="icon" href="{{root}}favicon.svg" />
+		<link rel="stylesheet" href="{{root}}styles.css" />
+		<script type="application/ld+json">
+			{{schema}}
+		</script>
+		<script defer src="{{root}}app.js"></script>
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to content</a>
+		<header>
+			<div class="shell row">
+				<a class="brand" href="{{root}}index.html"
+					><img src="{{root}}favicon.svg" width="32" height="32" alt="" />md-converter</a
+				>
+				<nav aria-label="Main">
+					<a href="{{root}}index.html#themes">Themes</a
+					><a href="{{root}}index.html#agents">For agents</a
+					><a href="{{root}}markdown/index.html">User guide</a
+					><a href="{{root}}index.html#faq">FAQ</a>
+				</nav>
+				<a class="git" href="https://github.com/jedbjorn/md-converter">GitHub ↗</a>
+				<button id="mode" aria-label="Dark mode" aria-pressed="false" hidden>
+					<svg
+						width="20"
+						height="20"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						aria-hidden="true"
+					>
+						<circle cx="12" cy="12" r="9" />
+						<path d="M12 3a9 9 0 1 0 0 18Z" fill="currentColor" />
+					</svg>
+				</button>
+			</div>
+		</header>
+		<main id="main">{{content}}</main>
+		<footer>
+			<div class="shell">
+				<div class="links">
+					<div>
+						<a class="brand" href="{{root}}index.html"
+							><img src="{{root}}favicon.svg" width="32" height="32" alt="" />md-converter</a
+						>
+						<p>A free, open-source tool by <a href="https://designs-os.com/">Designs/OS</a>.</p>
+					</div>
+					<nav aria-label="Product">
+						<strong>Product</strong><a href="https://md-converter.designs-os.com/">Open converter</a
+						><a href="{{root}}markdown/index.html">User guide</a
+						><a href="https://md-converter.designs-os.com/themed-markdown.skill.md"
+							>Agent instructions</a
+						>
+					</nav>
+					<nav aria-label="Project">
+						<strong>Project</strong
+						><a href="https://github.com/jedbjorn/md-converter">Source on GitHub</a
+						><a href="https://github.com/jedbjorn/md-converter/issues">Report an issue</a
+						><a href="https://github.com/jedbjorn/md-converter/blob/main/LICENSE">MIT license</a>
+					</nav>
+					<nav aria-label="More projects">
+						<strong>More projects</strong
+						><a href="https://fai-browser.designs-os.com/">FAI Browser</a
+						><a href="https://subfloor.designs-os.com/">Subfloor</a
+						><a href="https://gantt-it.designs-os.com/">Gantt-It</a>
+					</nav>
+				</div>
+				<div class="legal">
+					<span>© 2026 Designs/OS</span
+					><a href="https://md-converter.designs-os.com/privacy">App privacy</a
+					><a href="https://md-converter.designs-os.com/terms">Terms</a>
+				</div>
+			</div>
+		</footer>
+	</body>
+</html>

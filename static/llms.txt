@@ -1,11 +1,19 @@
 # md-converter
 
-> Author Markdown for documents and slide decks. The browser handles rendering.
+> Write one Markdown file for a styled document or slide deck. The reader chooses the layout and theme in the browser.
 
 ## Authoring
 
-- [Agent guide](/themed-markdown.skill.md) — frontmatter, section navigation, graphics, tables and diagrams.
-- [Illustrated example](/observatory.md) — animated SVG, a static alternative and section artwork.
-- [Diagram examples](/diagrams.md) — a linked SVG, a Mermaid flowchart and a linear sequence.
+- [Agent instructions](https://md-converter.designs-os.com/themed-markdown.skill.md) include a complete file, exact widget syntax, section slugs, graphics, animation and delivery checks.
+- [Night shift Markdown](https://md-converter.designs-os.com/observatory.md) shows animated title artwork, a still image and a section with two graphics.
+- [Light into data Markdown](https://md-converter.designs-os.com/diagrams.md) shows a linked SVG, a Mermaid flowchart and a linear sequence.
 
-Use only media the author intends to share. External images contact their hosts. Keep private documents out of public URLs.
+Start the file with YAML between two lines of three hyphens. Include a text title and a tags list, which can be empty. Each top-level H2 becomes a tab or slide. Put introductory content under the first H2. Keep styling out of the source.
+
+## Handoff
+
+- [Open the converter](https://md-converter.designs-os.com/) and choose Style → Upload markdown or paste the complete file into Edit.
+- [User guide](https://md-converter.designs-os.com/guide/markdown/) covers editing, themes, sharing, HTML and print.
+- [Project site](https://md-converter.designs-os.com/guide/) introduces the app and examples.
+
+Return the .md file and requested assets. Use verified HTTPS media for uploads. Relative paths work for public GitHub files opened with ?url=. External media may contact their hosts. A #c= link contains the full document. Keep private work in files and obtain permission before publishing.

@@ -1,8 +1,8 @@
 ---
 title: md-converter
-tags: [markdown, themes, svelte, cloudflare]
-project: md-converter
-purpose: Render themed Markdown into styled, shareable HTML
+tags: [markdown, slides, agents]
+project: Designs/OS
+purpose: One Markdown file for documents and slides
 ---
 
 # md-converter
@@ -10,252 +10,111 @@ purpose: Render themed Markdown into styled, shareable HTML
 [![Open in md-converter](https://img.shields.io/badge/Open%20in-md--converter-6b46c1?style=flat-square)](https://md-converter.designs-os.com/?url=https://github.com/jedbjorn/md-converter/blob/main/README.md)
 [![Unique cloners in the last 14 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjedbjorn%2Fsubfloor%2Fclone-traffic%2Funique-cloners.json&query=%24%5B%27md-converter%27%5D.unique_cloners_14d&label=unique%20cloners%20%2814d%29&color=blue&style=flat-square)](https://github.com/jedbjorn/subfloor/blob/clone-traffic/unique-cloners.json)
 
-A static web app that renders **themed Markdown** into styled, shareable HTML.
-Pick a theme, tweak the colors and type, then share it as a link or export
-standalone HTML. Conversion runs in the browser without an account. The app deploys
-as static assets on Cloudflare. Live at
-**[md-converter.designs-os.com](https://md-converter.designs-os.com)**.
+## From Markdown to slides
 
-> The badge above opens this very README in the app — md-converter rendering
-> itself. It works because this file follows the themed-markdown syntax. A plain
-> Markdown file without that syntax will **not** render — see
-> **Embed your own README with a badge** below for the contract and the skill
-> that writes it.
+Give your agent a brief and the [authoring guide](https://md-converter.designs-os.com/themed-markdown.skill.md). Open the Markdown it writes as a **document** or a **slide deck**. Each `##` heading becomes a tab or a slide. You can change the theme, fix a line and export HTML or PDF in your browser.
 
-## What it does
+**[Open the app](https://md-converter.designs-os.com/)** · [Browse all 14 themes](https://md-converter.designs-os.com/guide/) · [See the release tour](https://md-converter.designs-os.com/?t=canopy&url=https://github.com/jedbjorn/md-converter/blob/main/docs/themed-examples/converter-spec.md) · [Read the user guide](https://md-converter.designs-os.com/guide/markdown/)
 
-![md-converter rendering a themed-markdown document in the dossier theme — H2 sections as tabs down the left rail, a numbered section heading, and a bulleted body](https://raw.githubusercontent.com/jedbjorn/md-converter/main/docs/images/what-it-does.png)
+[![An animated spectrum diagram in the Drafting theme. Starlight passes through a prism to a detector.](docs/images/signal-path.png)](https://md-converter.designs-os.com/?t=drafting&url=https://github.com/jedbjorn/md-converter/blob/main/static/diagrams.md)
 
-- **Live styling** — open **Style** to filter themes by light or dark, preview
-  their fonts and colors, or customize the selected theme.
-- **Two layouts** — each `##` section becomes a tab in **Doc** or a slide in
-  **Deck**. The selected section stays in view when you switch.
-- **Themed-Markdown contract** — YAML frontmatter, H2 tabs, callouts, stat
-  cards, mermaid + linear diagrams, and `class1`–`class4` accents.
-- **Live editing** — choose **Edit** to write alongside the preview. You can
-  also upload Markdown, open a document in a link (`#c=`) or load one from
-  public GitHub (`?url=`).
-- **Export** — download Markdown, standalone HTML or a theme config.
-  **Style → Print / PDF** opens the browser print dialog. Choose **Save as PDF**
-  for a file. Documents print all sections. Decks start each slide on a new
-  landscape page and let long slides continue onto another sheet.
+## Try the release
 
-## Give the authoring guide to your agent
+Open a working example, then use **Style → Layout** to switch views without losing your place.
 
-Point your agent at `/themed-markdown.skill.md` on the running app or hand it
-[the guide](docs/spec/themed-markdown.skill.md). Ask it to write the document,
-create the artwork, and check the references. [Night shift](static/observatory.md)
-is a complete example with [local assets](static/graphics).
+| Example                                                                                                                                                              | What to try                                                                                         | Markdown                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Night shift · Riviera](https://md-converter.designs-os.com/?t=riviera&url=https://github.com/jedbjorn/md-converter/blob/main/static/observatory.md)                 | Watch the stars move. Select **First light** to replace the illustration with two smaller graphics. | [Source](static/observatory.md)                  |
+| [Light into data · Dossier deck](https://md-converter.designs-os.com/?t=dossier&l=deck&url=https://github.com/jedbjorn/md-converter/blob/main/static/diagrams.md)    | Press → to compare a linked SVG, a Mermaid flowchart and a linear sequence.                         | [Source](static/diagrams.md)                     |
+| [Release tour · Canopy](https://md-converter.designs-os.com/?t=canopy&url=https://github.com/jedbjorn/md-converter/blob/main/docs/themed-examples/converter-spec.md) | Try the theme filters, edit a section and print the whole document.                                 | [Source](docs/themed-examples/converter-spec.md) |
 
-All themes support a `graphics` list in the YAML header. For example, a document
-with a `## First light` section can use the following fields.
+The release adds four light themes to the collection of **nine light and five dark**. Try [Drafting](https://md-converter.designs-os.com/?t=drafting#flow) for diagrams, [Canopy](https://md-converter.designs-os.com/?t=canopy) for reading, [Sorbet](https://md-converter.designs-os.com/?t=sorbet&l=deck#by-the-numbers) for a talk or [Riviera](https://md-converter.designs-os.com/?t=riviera) for a journal.
 
-```yaml
-graphics:
-  - src: graphics/observatory.svg
-    alt: An observatory under a star field
-    still: graphics/observatory-still.svg
-  - src: graphics/sun.svg
-    alt: Sunrise
-    section: first-light
+## Start with your agent
+
+Copy this prompt and attach your notes. The agent writes the file in your own tools. The converter needs no account or AI key.
+
+```text
+Read https://md-converter.designs-os.com/themed-markdown.skill.md
+Turn my notes into a ready-to-open brief.md for md-converter.
+Lead with the decision. Give each major idea a short H2 heading.
+Use a Mermaid flowchart if it clarifies a process. Use only facts
+from my notes and flag open questions. Validate the header and links.
+Return the Markdown file. Keep it private.
 ```
 
-Use a direct HTTPS image URL for pasted or uploaded documents. For GitHub
-sources, paths resolve relative to the Markdown file. The example uses files
-served by this app. An upload cannot read neighbouring files on your computer.
-For offline HTML, keep relative assets beside the export in matching folders.
-External URLs stay linked and can contact their hosts when a reader opens the
-page. The browser renders SVG as an image. Self-contained CSS and SVG animation
-are supported. Supply a separate `still` for print and reduced motion.
+Open **Style → Upload markdown** and select `brief.md`. To make a small change, choose **Edit**. Save the source with **Download .md** before closing the tab.
 
-Images sharing a section appear side by side and replace the default group
-on that tab or slide. For a full-size figure, use ordinary Markdown image
-syntax under the relevant heading.
+If your agent works offline, give it [the guide from this repo](https://github.com/jedbjorn/md-converter/blob/main/docs/spec/themed-markdown.skill.md) or choose **Style → Download Skill for AI**. Tools can discover the guide and examples through [llms.txt](https://md-converter.designs-os.com/llms.txt).
 
-## Diagrams
+## Write it yourself
 
-For a finished diagram, use a `diagram` fence with YAML fields under any H2.
-Use a direct HTTPS URL for a remote image. The browser requests it from the
-host without sending a referrer. HTML exports retain the link. Include a
-`still` image for print and reduced motion when supplying an animated SVG.
-
-````markdown
-```diagram
-src: graphics/spectrum.svg
-still: graphics/spectrum-still.svg
-alt: A prism splits starlight into bands that reach the detector.
-caption: The detector measures the intensity of each band.
-```
-````
-
-For diagrams drawn locally, add `animate` after `mermaid` or `linear` on
-the opening fence. Motion briefly traces solid flowchart connections or
-highlights each step in order. It runs only on screen when the reader
-allows motion. See [all three examples](static/diagrams.md).
-
-## Try a theme
-
-Choose **Edit** to change the starter text. Keep the header with `title` and
-`tags`. When you paste plain Markdown, **Add header** supplies those fields.
-While a header is incomplete, the preview keeps the last valid document.
-**Revert** restores the text from when you opened the editor. **Done** closes
-the editor. Save your work with **Download .md** or Ctrl/Cmd+S in the editor
-before leaving. The app keeps edits in memory and has no draft autosave.
-
-In **Style → Colors**, check the text, secondary text and accent against the
-main background. The 4.5:1 target covers normal text. These three checks
-cannot determine the accessibility of an entire document.
-
-To keep several custom styles, enter a **Theme file name** near the bottom
-of **Style**, choose **Export config** and use **Import config** to restore
-any file. JSON files hold only the theme ID, color and font overrides, and
-format version. **Remember this style on this device** saves one such config
-in localStorage. It starts off for new visitors. An existing saved style
-remains enabled until you uncheck the option, which removes the entry.
-
-| Light theme                          | Best for                       | Design                                               |
-| ------------------------------------ | ------------------------------ | ---------------------------------------------------- |
-| [Drafting](docs/images/drafting.png) | Engineering notes and diagrams | Blue grid, numbered sections and IBM Plex            |
-| [Canopy](docs/images/canopy.png)     | Field notes and reading guides | Mint paper, leaf markers and Fraunces headings       |
-| [Sorbet](docs/images/sorbet.png)     | Talks and creative briefs      | Lilac paper, bold Syne headings and offset borders   |
-| [Riviera](docs/images/riviera.png)   | Travel guides and itineraries  | Illustrated coast, ivory paper and italic serif type |
-
-The other light themes are Editorial, Bauhaus, Risograph, Almanac and Manuscript.
-For a dark background, choose Terminal, Atelier, Dossier, Neon Grid or Exposé.
-Switching themes clears custom overrides. **Export config** saves your colors
-and type choices for reuse. Configs accept hex colors and comma-separated font
-families. The importer skips unsupported values such as CSS expressions.
-
-## Embed your own README with a badge
-
-Because the app reads any public GitHub document, you can drop a one-click
-"Open in md-converter" badge into your own project. Readers click it and your
-doc renders, themed, in the app:
+Open **Edit**, replace the starter text with this file and choose **Done**.
 
 ```markdown
-[![Open in md-converter](https://img.shields.io/badge/Open%20in-md--converter-6b46c1?style=flat-square)](https://md-converter.designs-os.com/?url=https://github.com/<owner>/<repo>/blob/main/README.md)
+---
+title: Field notes
+tags: [travel]
+---
+
+## On the ridge
+
+We counted three lights beyond the pass.
+
+## Next trip
+
+- [x] Mark the route
+- [ ] Pack a spare battery
 ```
 
-Swap `<owner>/<repo>` for your repository. The badge can point at **any doc in
-your repo**, not just the root `README.md` — change the `blob/main/README.md`
-tail to the file's path (e.g. `blob/main/docs/architecture.md`). See
-[The ?url= deep link](#the-url-deep-link) for subdirectory, branch, and tag
-forms.
+The YAML header needs a text `title` and a `tags` list. An empty list (`[]`) works. If your text has no header, paste it into **Edit** and choose **Add header**. Put introductory text under the first `##` so it appears in the converter.
 
-**One requirement: the document must follow the themed-markdown syntax.**
-md-converter does **not** render arbitrary Markdown — a file that doesn't
-conform is refused ("Could not load the document from this link"). A
-conforming doc must:
+## Choose an output
 
-- start with a YAML frontmatter block carrying a `title` and a `tags` array;
-- put all content under `##` (H2) sections — each H2 becomes a tab, and any
-  preamble before the first H2 is dropped;
-- use only the contract's constructs (callouts, stat cards, linear/mermaid
-  diagrams, `class1`–`class4`) and never hard-code colors, fonts, or themes.
+| Goal                   | Action                      | What you get                                                                                                  |
+| ---------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Keep editing           | **Edit → Download .md**     | The source, including references to artwork                                                                   |
+| Send a styled copy     | **Style → Export HTML**     | Navigation, theme overrides and rendered Mermaid diagrams. Linked assets and web fonts may need a connection. |
+| Print or save a PDF    | **Style → Print / PDF**     | All document sections or landscape slides through the browser print dialog                                    |
+| Share a view           | **Style → Copy share link** | The section, layout and built-in theme, plus a GitHub URL or the compressed document                          |
+| Reuse colors and fonts | **Style → Export config**   | A named JSON file you can import into another document                                                        |
 
-| Field                          | Status   |
-| ------------------------------ | -------- |
-| `title`                        | required |
-| `tags`                         | required |
-| `date` / `project` / `purpose` | optional |
+**Drafts stay in memory.** Anyone with a full share link can read its contents. External images, videos and fonts can contact their hosts. See [sharing and privacy](docs/guide.md#sharing-and-privacy) before distributing sensitive work.
 
-**The skill writes it for you — doc and badge.** The full authoring contract
-ships as a downloadable _skill_ — a single instruction file you hand to an AI
-assistant (or follow yourself). It emits a doc that conforms to the contract
-**and the matching "Open in md-converter" badge** for that doc (skill §14), so
-you get both in one shot:
+## Documentation
 
-- **[Download the themed-markdown skill](https://raw.githubusercontent.com/jedbjorn/md-converter/main/docs/spec/themed-markdown.skill.md)**
-  (raw `.md`), or browse it [in the repo](docs/spec/themed-markdown.skill.md).
-- Or click **Download Skill for AI** inside the app (Style sidebar) for the same file.
-
-This README itself follows the contract — that's why its own badge renders.
-
-## The ?url= deep link
-
-```
-https://md-converter.designs-os.com/?url=<github-document-url>
-```
-
-The `url` param takes the GitHub address of **any single document** — the exact
-URL you see in your browser when viewing that file on GitHub. Copy it, paste it
-after `?url=`. It is **not** limited to a repo's root `README.md`: a file in a
-subdirectory, nested any number of folders deep, or on a different branch, tag,
-or commit all work, because the part after the ref is just the file's path in
-the repo.
-
-| Where the doc lives  | URL to pass                                                           |
-| -------------------- | --------------------------------------------------------------------- |
-| Repo root            | `https://github.com/<owner>/<repo>/blob/main/README.md`               |
-| A subdirectory       | `https://github.com/<owner>/<repo>/blob/main/docs/architecture.md`    |
-| Nested deeper        | `https://github.com/<owner>/<repo>/blob/main/docs/specs/v2/design.md` |
-| On another branch    | `https://github.com/<owner>/<repo>/blob/release-2.0/CHANGELOG.md`     |
-| At a tag or commit   | `https://github.com/<owner>/<repo>/blob/v1.4.0/README.md`             |
-| Raw host (also fine) | `https://raw.githubusercontent.com/<owner>/<repo>/main/docs/spec.md`  |
-
-The general form is `…/blob/<ref>/<path>`, where `<ref>` is a branch, tag, or
-commit SHA and `<path>` is the file's location at any subdirectory depth. The
-single rule: **link a file, not a folder** — a bare repo or directory page (no
-`/blob/<ref>/<file>`) is refused.
-
-A `github.com` `/blob/` or `/raw/` link is normalized to the raw host before
-fetching. The app is a static site, so the fetch runs in your browser against
-`raw.githubusercontent.com` (which is CORS-permissive) — there is no server leg
-and no SSRF surface. Non-GitHub hosts, non-`https` URLs, folder/repo pages, and
-documents that don't follow the themed-markdown syntax are refused; for the
-last case, rewrite the doc against the contract (download the skill above).
-
-## Share what you're viewing
-
-**Copy share link** includes the selected section, layout and built-in theme.
-Use **Export HTML** to preserve custom colors and fonts. The downloaded file
-contains the styles, navigation and rendered diagrams. Web fonts and linked
-media still need network access.
-
-- An unedited GitHub document keeps a `?url=` link. Opening it fetches the
-  live file. Editing it produces a local copy. Its share link includes the
-  updated text and original repository path to resolve relative media.
-- Local copies use the URL fragment (`#c=`, gzip + base64url). Browsers omit
-  the fragment from HTTP requests. **Anyone with the full link can read
-  the text.** Clipboard and history may retain it. Older `?c=` links still
-  work and send their query to the host. Keep private documents out of
-  share links. Share a file directly for large documents.
+- [User guide](docs/guide.md) covers themes, keyboard shortcuts, GitHub links, the README badge and troubleshooting.
+- [Authoring guide](https://md-converter.designs-os.com/themed-markdown.skill.md) gives agents the exact syntax for callouts, cards, media and diagrams.
+- [Technical reference](docs/spec/specification%20for%20MD%20to%20HTML%20Converter.md) describes the parser, renderer, theme API and exports.
+- [Deployment guide](docs/deploy.md) covers verification, Cloudflare Workers and rollback.
 
 ## Develop
 
-Use the Node 22 release selected by `.nvmrc` (at least 22.17).
+Use Node 22.17 or newer in the Node 22 line selected by `.nvmrc`. Run `npm ci` and `npm run dev` to start SvelteKit locally.
 
 ```sh
-npm ci
-npm run dev
-npm run verify     # formatting, Svelte diagnostics, Vitest and static build
+npm run verify
 npx playwright install chromium --only-shell
-npm run test:e2e   # starts a local preview of the last build
-npm audit
+npm run test:e2e
+npm audit --audit-level=high
 ```
 
-The Checks workflow runs on pull requests and pushes to main. It also checks
-for high or critical npm advisories. Dependabot proposes weekly updates.
-When adding a theme, create `src/themes/<id>/tokens.json` and `styles.css`,
-then add its id to `themeIds` in `src/lib/themes/types.ts`. CSS variables come
-from the token file. Verify both layouts and the HTML download.
+The [public theme gallery](https://md-converter.designs-os.com/guide/) and [searchable user guide](https://md-converter.designs-os.com/guide/markdown/) build from `site/`, the prompt above and [docs/guide.md](docs/guide.md). Run `npm run build:guide` after editing them. Open `static/guide/index.html` on disk to review the result.
 
-Deploys as Cloudflare static assets — see [`docs/deploy.md`](docs/deploy.md).
-Stack: SvelteKit (static adapter), markdown-it, mermaid, Cloudflare Workers
-assets.
+`npm run verify` checks formatting and Svelte types, runs unit tests and builds the static site. The browser suite starts a preview of that build. See [Checks](.github/workflows/checks.yml) for CI and [the theme instructions](docs/spec/specification%20for%20MD%20to%20HTML%20Converter.md#theme-system) for adding a design.
 
 ## More projects
 
-md-converter is part of [Designs/OS](https://designs-os.com). Other open-source projects by the same author:
+md-converter is part of [Designs/OS](https://designs-os.com). Explore other projects by the same author.
 
-- **[FAI Browser](https://jedbjorn.github.io/fai-browser/)** — lets a coding agent work in one browser tab you approve, with permission levels, secret redaction and compact page summaries. ([source](https://github.com/jedbjorn/fai-browser))
+- **[FAI Browser](https://fai-browser.designs-os.com/)** — lets a coding agent work in one browser tab you approve, with permission levels, secret redaction and compact page summaries. ([source](https://github.com/jedbjorn/fai-browser))
 - **[Subfloor](https://subfloor.designs-os.com)** — a standing team of coding agents for your Git repository, with durable identity, memory, specs and handoffs, run through your coding harness. ([source](https://github.com/jedbjorn/subfloor))
-- **[RST](https://jedbjorn.github.io/rst-c/)** — a native Revit add-in for curated ribbon profiles: admins build them, users load them with one click. ([source](https://github.com/jedbjorn/rst-c))
-- **[Gantt-It](https://jedbjorn.github.io/gantt-it/)** — a Revit add-in that draws Gantt charts in your project, ready to place on sheets. ([source](https://github.com/jedbjorn/gantt-it))
-- **[Splash-It](https://jedbjorn.github.io/splash-it/)** — a Revit add-in that colors view tabs by file, so open models and families are easy to tell apart. ([source](https://github.com/jedbjorn/splash-it))
+- **[RST](https://rst-c.designs-os.com/)** — a native Revit add-in that lets admins share ribbon profiles with their teams. ([source](https://github.com/jedbjorn/rst-c))
+- **[Gantt-It](https://gantt-it.designs-os.com/)** — a Revit add-in that draws Gantt charts in your project, ready to place on sheets. ([source](https://github.com/jedbjorn/gantt-it))
+- **[Splash-It](https://splash-it.designs-os.com/)** — a Revit add-in that colors view tabs by file, so open models and families are easy to tell apart. ([source](https://github.com/jedbjorn/splash-it))
 - **[Storybench](https://github.com/jedbjorn/storybench)** — a local workspace for developing videos with an AI production agent.
-- **[AnJ Cloud](https://jedbjorn.github.io/anj-cloud/)** — household file sync from a gateway you host yourself, with clients for Linux, macOS, Windows and Android. ([source](https://github.com/jedbjorn/anj-cloud))
-- **[Pick-It](https://jedbjorn.github.io/pick-it/)** — a Revit add-in that picks any colour on screen, shows its RGB values on the ribbon button and adds it to Revit's custom colours. ([source](https://github.com/jedbjorn/pick-it))
+- **[AnJ Cloud](https://anj-cloud.designs-os.com/)** — household file sync from a gateway you host yourself, with clients for Linux, macOS, Windows and Android. ([source](https://github.com/jedbjorn/anj-cloud))
+- **[Pick-It](https://pick-it.designs-os.com/)** — a Revit add-in that picks any colour on screen, shows its RGB values on the ribbon button and adds it to Revit's custom colours. ([source](https://github.com/jedbjorn/pick-it))
 
 ## License
 

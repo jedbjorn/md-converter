@@ -1,0 +1,155 @@
+<section id="themes" class="shell hero">
+	<div class="intro">
+		<p class="label">Markdown to documents &amp; slides</p>
+		<h1>One file.<br />Two layouts.<br /><em>14 themes.</em></h1>
+		<p>
+			Turn your agent’s Markdown into a document or a slide deck. Fine-tune the text in your
+			browser, then share a link or export HTML or PDF.
+		</p>
+		<div class="actions">
+			<a class="button" href="https://md-converter.designs-os.com/">Open converter <span>→</span></a
+			><a href="markdown/index.html">Read the guide</a>
+		</div>
+		<small>Free and open source · No account required</small>
+	</div>
+	<figure aria-label="Theme gallery">
+		<div class="toolbar" hidden>
+			<label
+				>Theme
+				<select id="theme">
+					{{options}}
+				</select></label
+			>
+			<div role="group" aria-label="Preview layout">
+				<button aria-pressed="true" data-view="doc">Doc</button
+				><button aria-pressed="false" data-view="deck">Deck</button>
+			</div>
+		</div>
+		<a
+			class="shot"
+			href="https://md-converter.designs-os.com/?t=drafting&amp;url=https://github.com/jedbjorn/md-converter/blob/main/static/diagrams.md"
+			><img
+				width="1220"
+				height="875"
+				src="media/drafting-doc.webp"
+				fetchpriority="high"
+				alt="Open the Drafting document example with a diagram of light passing through a prism"
+		/></a>
+		<figcaption>
+			<div hidden>
+				<button aria-label="Previous theme">←</button><button aria-label="Next theme">→</button>
+			</div>
+			<span aria-live="polite">Drafting · Document</span
+			><a
+				id="example"
+				href="https://md-converter.designs-os.com/?t=drafting&amp;url=https://github.com/jedbjorn/md-converter/blob/main/static/diagrams.md"
+				>Open example ↗</a
+			>
+		</figcaption>
+	</figure>
+</section>
+<section class="band" id="agents">
+	<div class="shell split">
+		<div>
+			<p class="label">Start with your agent</p>
+			<h2>From rough notes to a first draft.</h2>
+			<p>
+				Give your agent the prompt and your notes. It writes the sections, diagrams and captions.
+				Open the file with <strong>Style → Upload markdown</strong> and use
+				<strong>Edit</strong> for the last few changes.
+			</p>
+			<a href="https://md-converter.designs-os.com/themed-markdown.skill.md"
+				>Read the agent instructions ↗</a
+			>
+		</div>
+		<div class="prompt">
+			<div class="row">
+				<span>Prompt</span><button id="copy" aria-live="polite" hidden>Copy prompt</button>
+			</div>
+			<pre id="brief">{{prompt}}</pre>
+		</div>
+	</div>
+</section>
+<section class="shell story split">
+	<picture
+		><source media="(prefers-reduced-motion: reduce)" srcset="media/observatory-still.svg" />
+		<img
+			src="media/observatory.svg"
+			alt="An observatory at dusk beneath a moving star field"
+			loading="lazy"
+			width="320"
+			height="320"
+	/></picture>
+	<div>
+		<p class="label">Inside a working example</p>
+		<h2>A night on the ridge.</h2>
+		<p>
+			Open the observatory log in Riviera. Select <strong>First light</strong> to swap the moving
+			sky for two sketches. Each <code>##</code> heading starts a section, so the same file works as
+			a field journal and a talk.
+		</p>
+		<div class="actions">
+			<a
+				href="https://md-converter.designs-os.com/?t=riviera&amp;url=https://github.com/jedbjorn/md-converter/blob/main/static/observatory.md"
+				>Read Night shift ↗</a
+			><a href="https://md-converter.designs-os.com/observatory.md">View Markdown</a>
+		</div>
+	</div>
+</section>
+<section class="tint" id="faq">
+	<div class="shell split">
+		<div>
+			<p class="label">FAQ</p>
+			<h2>Before you share.</h2>
+			<p><a href="markdown/index.html#sharing-and-privacy">Sharing and privacy →</a></p>
+		</div>
+		<div>
+			<details open>
+				<summary>Where does my document go?</summary>
+				<p>
+					The converter keeps drafts in browser memory. Download the Markdown before leaving. Linked
+					images, fonts and videos can contact their hosts. A share link for an edited or local file
+					contains the full text. Anyone with the link can read it.
+				</p>
+			</details>
+			<details>
+				<summary>Can I present a GitHub README?</summary>
+				<p>
+					Yes. Add a title and tags in YAML and use second-level headings for slides. Try
+					<a
+						href="https://md-converter.designs-os.com/?t=dossier&amp;l=deck&amp;url=https://github.com/jedbjorn/md-converter/blob/main/README.md"
+						>this project’s README as a deck</a
+					>
+					or <a href="markdown/index.html#github-links-and-badges">make your own badge</a>.
+				</p>
+			</details>
+			<details>
+				<summary>Do I need an AI tool?</summary>
+				<p>
+					You can write the whole document in <strong>Edit</strong> or bring a Markdown file from
+					your own editor. The
+					<a href="markdown/index.html#your-first-document">starter example</a> works as written.
+				</p>
+			</details>
+			<details>
+				<summary>Which diagrams can I use?</summary>
+				<p>
+					Write Mermaid flowcharts, connect steps with arrows in a linear block, or link an SVG.
+					Supply a still image for print and reduced motion.
+					<a
+						href="https://md-converter.designs-os.com/?t=dossier&amp;l=deck&amp;url=https://github.com/jedbjorn/md-converter/blob/main/static/diagrams.md"
+						>Compare the three formats</a
+					>.
+				</p>
+			</details>
+			<details>
+				<summary>What travels with an export?</summary>
+				<p>
+					Export HTML for an interactive copy with your colors and navigation. External artwork and
+					web fonts can still need a connection. Choose <strong>Print / PDF</strong> for a fixed
+					copy, or download the Markdown to keep editing.
+				</p>
+			</details>
+		</div>
+	</div>
+</section>
