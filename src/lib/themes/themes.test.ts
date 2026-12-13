@@ -6,6 +6,12 @@ import { renderTokens } from '../renderer/render-html';
 import demo from '../fixtures/demo.md?raw';
 import readme from '../../../README.md?raw';
 import example from '../../../docs/themed-examples/converter-spec.md?raw';
+import guide from '../../../docs/guide.md?raw';
+import deploy from '../../../docs/deploy.md?raw';
+import reference from '../../../docs/spec/specification for MD to HTML Converter.md?raw';
+import instructions from '../../../docs/spec/themed-markdown.skill.md?raw';
+import diagrams from '../../../static/diagrams.md?raw';
+import observatory from '../../../static/observatory.md?raw';
 
 describe('bundled themes', () => {
 	it('registers every shipped palette exactly once', () => {
@@ -51,11 +57,30 @@ describe('bundled themes', () => {
 });
 
 describe('published Markdown examples', () => {
-	for (const [name, source] of Object.entries({ demo, readme, example })) {
+	for (const [name, source] of Object.entries({
+		demo,
+		readme,
+		example,
+		guide,
+		deploy,
+		reference,
+		diagrams,
+		observatory
+	})) {
 		it(`renders every ${name} section`, () => {
 			const { tabs } = parse(source);
 			expect(tabs.length).toBeGreaterThan(1);
 			for (const tab of tabs) expect(renderTokens(tab.tokens).trim(), tab.heading).not.toBe('');
+		});
+	}
+});
+
+describe('copyable starter files', () => {
+	for (const [name, source] of Object.entries({ readme, guide, instructions, example, demo })) {
+		it(`parses the complete Markdown starter in ${name}`, () => {
+			const sample = source.match(/^(`{3,4})markdown\r?\n(---\r?\n[\s\S]*?)^\1$/m);
+			expect(sample).not.toBeNull();
+			expect(parse(sample![2]).tabs.length).toBeGreaterThan(0);
 		});
 	}
 });

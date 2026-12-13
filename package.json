@@ -4,6 +4,9 @@
 	"version": "0.0.1",
 	"type": "module",
 	"scripts": {
+		"build:guide": "node scripts/build-guide.mjs",
+		"predev": "npm run build:guide",
+		"prebuild": "npm run build:guide",
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",

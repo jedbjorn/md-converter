@@ -72,3 +72,6 @@ vite.config.ts.timestamp-*
 
 # Local screenshots and PDF / HTML review files
 /previews/
+
+# Generated project site and user guide
+/static/guide/
