@@ -2,7 +2,7 @@ import baseCss from '../renderer/base.css?raw';
 import deckCss from '../renderer/deck.css?raw';
 import printCss from '../renderer/print.css?raw';
 import { fontStylesheets, themes, type ThemeId } from '../themes';
-import type { ThemeColors, ThemeTypography } from '../themes/types';
+import type { ThemeColors, ThemeMode, ThemeTypography } from '../themes/types';
 import type { LayoutId } from '../layout';
 import navigation from '../renderer/navigation.js?raw';
 import { filterOverrides } from './json-config';
@@ -57,6 +57,7 @@ function escapeHtml(s: string): string {
 interface ExportOptions {
 	title: string;
 	themeId: ThemeId;
+	mode: ThemeMode; // the mode on screen; colorOverrides belong to its palette
 	colorOverrides: Partial<Record<keyof ThemeColors, string>>;
 	fontOverrides: Partial<Record<keyof ThemeTypography, string>>;
 	layoutHtml: string; // outerHTML of the live layout root (.layout or .deck-root), mermaid SVGs in place
@@ -83,7 +84,7 @@ export function exportHtml(opts: ExportOptions): string {
 	const isDeck = opts.layout === 'deck';
 
 	return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="${opts.mode}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -94,7 +95,7 @@ ${fontsLink}
 ${baseCss}
 ${deckCss}
 }
-${theme.css}
+${theme.css[opts.mode]}
 ${printCss}
 </style>${overrideRule ? `\n<style>\n${overrideRule}\n</style>` : ''}
 </head>

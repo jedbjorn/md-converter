@@ -136,7 +136,7 @@ For a known public GitHub file, place an optional badge between the H1 and first
 [![Open in md-converter](https://img.shields.io/badge/Open%20in-md--converter-6b46c1?style=flat-square)](https://md-converter.designs-os.com/?url=https://github.com/jedbjorn/md-converter/blob/main/static/observatory.md)
 ```
 
-Use `t` for a built-in theme ID, `l=deck` for slides and a final `#slug` for the section. [Open First light in Riviera](https://md-converter.designs-os.com/?t=riviera&l=deck&url=https://github.com/jedbjorn/md-converter/blob/main/static/observatory.md#first-light). Share links omit custom colors and fonts. Export HTML to preserve them.
+Use `t` for a built-in theme ID, `m=light` or `m=dark` for its mode, `l=deck` for slides and a final `#slug` for the section. [Open First light in Riviera](https://md-converter.designs-os.com/?t=riviera&l=deck&url=https://github.com/jedbjorn/md-converter/blob/main/static/observatory.md#first-light). Without `m`, a theme opens in the mode it was designed in. Share links omit custom colors and fonts. Export HTML to preserve them.
 
 ## Reference files
 

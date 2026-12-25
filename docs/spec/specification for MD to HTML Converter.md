@@ -124,10 +124,10 @@ loads each theme's files eagerly with Vite and generates the following
 
 ### Add a theme
 
-1. Create `src/themes/<id>/tokens.json` and `styles.css`. Use [Drafting](../../src/themes/drafting/tokens.json) as a starting point. Set `name`, `mode` (`light` or `dark`), `colors`, `typography` and an optional `fontsHref`. Use hex colors and font stacks with fallback families. Add new faces to [fonts.ts](../../src/lib/sidebar/fonts.ts) to make them selectable in other themes.
+1. Create `src/themes/<id>/tokens.json` and `styles.css`. Use [Drafting](../../src/themes/drafting/tokens.json) as a starting point. Set `name`, the native `mode` (`light` or `dark`), `palettes` with a complete `light` and `dark` set, `typography` and an optional `fontsHref`. Use hex colors and font stacks with fallback families. Add new faces to [fonts.ts](../../src/lib/sidebar/fonts.ts) to make them selectable in other themes.
 2. Append the ID to `themeIds`. To reuse [light-base.css](../../src/themes/light-base.css), also add the ID to the list in `loadTheme()`. Otherwise provide the complete visual styling.
-3. Consume the generated variables, for example `color: var(--text)`. Define content rules under `:is(.tab-panel, .deck-body)` to cover both layouts and leave the editing controls alone. For bundled artwork, add `artwork.svg` and use `var(--artwork)` as a CSS image. The registry embeds it as a data URL.
-4. Update the light and dark filter expectations in [converter.spec.ts](../../test/converter.spec.ts). Check both layouts on desktop, mobile and in the editor. Verify exported HTML, print, and the contrast of text and accents on each surface.
+3. Consume the generated variables, for example `color: var(--text)`. Define content rules under `:is(.tab-panel, .deck-body)` to cover both layouts and leave the editing controls alone. Derive tints from the palette with `color-mix()`. For a value that suits only one mode, set a variable under `:root[data-mode='light']` or `:root[data-mode='dark']`. For bundled artwork, add `artwork.svg` and use `var(--artwork)` as a CSS image. The registry embeds it as a data URL.
+4. Update the theme count in [converter.spec.ts](../../test/converter.spec.ts). Check both modes and both layouts on desktop, mobile and in the editor. Verify exported HTML, print, and the contrast of text and accents on each surface.
 
 Screen styles load in order from `base.css`, `deck.css`, the optional shared
 base and the theme stylesheet. Token declarations remain available to
@@ -138,8 +138,9 @@ Choosing a theme clears overrides. The contrast panel compares `text`,
 ## Sources and share links
 
 The page checks for inline content before fetching a GitHub file. The
-`t` query parameter selects a built-in theme. `l=deck` selects slides.
-Doc is the default. Share links omit custom colors and fonts.
+`t` query parameter selects a built-in theme. `m=light` or `m=dark` selects
+its mode and is written only when that is not the native one. `l=deck`
+selects slides. Doc is the default. Share links omit custom colors and fonts.
 
 | Source                         | Link behavior                                                                                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -163,7 +164,9 @@ link can decode the document. Linked media and fonts can contact their hosts.
 ## Exports and print
 
 **Style configuration** uses the version 1 JSON shape
-`{ version, theme, colorOverrides, fontOverrides }`. [Config validation](../../src/lib/export/json-config.ts)
+`{ version, theme, colorOverrides, fontOverrides }`. `colorOverrides` applies
+to the native palette. Optional `mode` and `alternateColorOverrides` hold a
+non-native mode and the custom colors of the other palette. [Config validation](../../src/lib/export/json-config.ts)
 rejects unsupported versions and unknown themes, then filters override keys
 and values. Opt-in persistence uses `md-converter-config-v1` in local storage.
 Opening a shared view preserves the reader's saved preferences.

@@ -3,7 +3,7 @@
 	import { tick } from 'svelte';
 	import { isHexColor, isFontStack } from '../export/json-config';
 	import { themes, themeIds, type ThemeId } from '../themes';
-	import type { ThemeColors, ThemeTypography } from '../themes/types';
+	import type { ThemeColors, ThemeMode, ThemeTypography } from '../themes/types';
 	import { layouts, type LayoutId } from '../layout';
 	import { FONT_OPTIONS, GROUP_LABELS, type FontOption } from './fonts';
 
@@ -12,11 +12,13 @@
 
 	interface Props {
 		themeId: ThemeId;
+		mode: ThemeMode;
 		layout: LayoutId;
 		colorOverrides: Partial<Record<ColorKey, string>>;
 		fontOverrides: Partial<Record<FontKey, string>>;
 		open: boolean;
 		onThemeChange: (id: ThemeId) => void;
+		onModeToggle: () => void;
 		onLayoutChange: (id: LayoutId) => void;
 		onClose: () => void;
 		onReset: () => void;
@@ -38,11 +40,13 @@
 
 	let {
 		themeId = $bindable(),
+		mode,
 		layout = $bindable(),
 		colorOverrides = $bindable(),
 		fontOverrides = $bindable(),
 		open = $bindable(),
 		onThemeChange,
+		onModeToggle,
 		onLayoutChange,
 		onClose,
 		onReset,
@@ -84,10 +88,11 @@
 	];
 
 	const activeTokens = $derived(themes[themeId].tokens);
+	const activeColors = $derived(activeTokens.palettes[mode]);
 
 	// Resolved value per token: override if set, else theme default
 	function colorOf(key: ColorKey): string {
-		return colorOverrides[key] ?? activeTokens.colors[key];
+		return colorOverrides[key] ?? activeColors[key];
 	}
 
 	function fontOf(key: FontKey): string {
@@ -133,12 +138,6 @@
 		else if (value !== '__custom') setFont(key, value);
 	}
 
-	const filters = ['all', 'light', 'dark'] as const;
-	let filter = $state<(typeof filters)[number]>('all');
-	const visibleThemes = $derived(
-		themeIds.filter((id) => filter === 'all' || themes[id].tokens.mode === filter)
-	);
-
 	// Mount controls on first use to avoid hydrating hidden native pickers.
 	let initialized = $state(false);
 	let configName = $state('');
@@ -170,20 +169,55 @@
 		if (open && e.key === 'Escape') void closePanel();
 	}}
 />
-{#if !open && !editorOpen}
-	<button class="ss-toggle edit-toggle" onclick={onEdit} disabled={!sourceLoadComplete}>Edit</button
+{#snippet modeToggle(className: string)}
+	<button
+		class={className}
+		aria-label="Dark mode"
+		aria-pressed={mode === 'dark'}
+		title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+		onclick={onModeToggle}
 	>
-{/if}
-<button
-	class="ss-toggle"
-	bind:this={toggle}
-	aria-expanded={open}
-	aria-controls="style-panel"
-	class:ss-toggle--hidden={open || editorOpen}
-	onclick={openPanel}
->
-	Style
-</button>
+		<svg
+			width="16"
+			height="16"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
+		>
+			{#if mode === 'dark'}
+				<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+			{:else}
+				<circle cx="12" cy="12" r="4" />
+				<path
+					d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"
+				/>
+			{/if}
+		</svg>
+	</button>
+{/snippet}
+
+<div class="ss-bar">
+	{#if !open && !editorOpen}
+		{@render modeToggle('ss-toggle ss-mode')}
+		<button class="ss-toggle edit-toggle" onclick={onEdit} disabled={!sourceLoadComplete}
+			>Edit</button
+		>
+	{/if}
+	<button
+		class="ss-toggle"
+		bind:this={toggle}
+		aria-expanded={open}
+		aria-controls="style-panel"
+		class:ss-toggle--hidden={open || editorOpen}
+		onclick={openPanel}
+	>
+		Style
+	</button>
+</div>
 
 {#if open}
 	<!-- Phone-only scrim (display:none on desktop, where the page stays
@@ -202,6 +236,7 @@
 	{#if initialized}
 		<header class="ss-header">
 			<h2>Style</h2>
+			{@render modeToggle('ss-close ss-mode')}
 			<button
 				bind:this={closeButton}
 				class="ss-close"
@@ -252,20 +287,11 @@
 		</section>
 
 		<section class="ss-section">
-			<div class="ss-theme-header">
-				<h3>Theme</h3>
-				<div class="ss-filters" role="group" aria-label="Filter themes">
-					{#each filters as mode (mode)}
-						<button aria-pressed={filter === mode} onclick={() => (filter = mode)}
-							>{mode[0].toUpperCase() + mode.slice(1)}</button
-						>
-					{/each}
-				</div>
-			</div>
+			<h3>Theme</h3>
 			<div class="ss-themes">
-				{#each visibleThemes as id (id)}
+				{#each themeIds as id (id)}
 					{@const theme = themes[id]}
-					{@const palette = theme.tokens.colors}
+					{@const palette = theme.tokens.palettes[mode]}
 					<button
 						class="ss-theme"
 						aria-pressed={themeId === id}
@@ -296,7 +322,7 @@
 
 		<section class="ss-section">
 			<h3>Colors</h3>
-			<ContrastCheck colors={{ ...activeTokens.colors, ...colorOverrides }} />
+			<ContrastCheck colors={{ ...activeColors, ...colorOverrides }} />
 			<div class="ss-fields">
 				{#each COLOR_FIELDS as field (field.key)}
 					{@const overridden = colorOverrides[field.key] !== undefined}
@@ -421,7 +447,6 @@
 					onclick={async () => {
 						await onImportConfig();
 						customFields = {};
-						filter = 'all';
 					}}>Import config</button
 				>
 			</div>
@@ -438,11 +463,15 @@
 </aside>
 
 <style>
-	.ss-toggle {
+	.ss-bar {
 		position: fixed;
 		top: 1rem;
 		right: 1rem;
 		z-index: 200;
+		display: flex;
+		gap: 0.5rem;
+	}
+	.ss-toggle {
 		background: rgba(0, 0, 0, 0.75);
 		color: #fff;
 		border: 1px solid rgba(255, 255, 255, 0.25);
@@ -455,8 +484,16 @@
 			sans-serif;
 		letter-spacing: 0.05em;
 	}
-	.ss-toggle.edit-toggle {
-		right: 5.85rem;
+	.ss-mode {
+		display: grid;
+		place-items: center;
+	}
+	.ss-toggle.ss-mode {
+		padding-inline: 0.6rem;
+	}
+	.ss-header .ss-mode {
+		margin-left: auto;
+		padding: 0.25rem 0.6rem;
 	}
 	.ss-remember {
 		display: flex;
@@ -609,37 +646,6 @@
 	.ss-hint {
 		font-size: 12px;
 		color: #b7b7c3;
-	}
-	.ss-theme-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		margin-bottom: 0.85rem;
-	}
-	.ss-theme-header h3 {
-		margin: 0;
-	}
-	.ss-filters {
-		display: flex;
-		gap: 2px;
-		background: #101013;
-		padding: 3px;
-		border-radius: 6px;
-	}
-	.ss-filters button {
-		text-transform: capitalize;
-		padding: 0.35rem 0.65rem;
-		background: none;
-		border: 0;
-		border-radius: 4px;
-		color: #b7b7c3;
-		cursor: pointer;
-		font: inherit;
-		font-size: 12px;
-	}
-	.ss-filters button[aria-pressed='true'] {
-		background: #37373f;
-		color: #fff;
 	}
 	.ss-themes {
 		display: grid;
@@ -857,12 +863,13 @@
 
 	/* ---- phone ---- */
 	@media (max-width: 900px) {
-		.ss-toggle {
+		.ss-bar {
 			top: 0.55rem;
 			right: 0.65rem;
+			gap: 0.35rem;
 		}
-		.ss-toggle.edit-toggle {
-			right: 5.35rem;
+		.ss-toggle {
+			padding-inline: 0.65rem;
 		}
 	}
 	@media (max-width: 760px) {

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { exportHtml } from './html-export';
+import { themes } from '../themes';
 
 const defaults = {
 	title: 'Notes',
 	themeId: 'editorial',
+	mode: 'light',
 	colorOverrides: {},
 	fontOverrides: {},
 	layoutHtml: '<div class="layout"></div>'
@@ -21,6 +23,14 @@ describe('exportHtml', () => {
 		expect(html).toContain('<title>A &amp; B &lt;/title&gt;</title>');
 		expect(html).toContain(':root { --text: #123456; }');
 		expect(html).not.toContain('unexpected');
+	});
+
+	it('uses the palette of the mode on screen', () => {
+		const html = exportHtml({ ...defaults, mode: 'dark' });
+		const { light, dark } = themes.editorial.tokens.palettes;
+		expect(html).toContain('<html lang="en" data-mode="dark">');
+		expect(html).toContain(`--bg: ${dark.bg};`);
+		expect(html).not.toContain(`--bg: ${light.bg};`);
 	});
 
 	it('embeds the Riviera illustration and uses local fonts offline', () => {

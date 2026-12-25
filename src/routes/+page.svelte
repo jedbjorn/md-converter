@@ -10,7 +10,12 @@
 	import demoSource from '#lib/fixtures/demo.md?raw';
 	import skillSource from '../../docs/spec/themed-markdown.skill.md?raw';
 	import { fontStylesheets, themes, isThemeId, type ThemeId } from '#lib/themes/index.ts';
-	import type { ThemeColors, ThemeTypography } from '#lib/themes/types.ts';
+	import {
+		isThemeMode,
+		type ThemeColors,
+		type ThemeMode,
+		type ThemeTypography
+	} from '#lib/themes/types.ts';
 	import MarkdownEditor from '#lib/editor/MarkdownEditor.svelte';
 	import { StyleSidebar } from '#lib/sidebar/index.ts';
 	import { renderMermaidAll } from '#lib/renderer/mermaid.ts';
@@ -22,7 +27,8 @@
 		parseConfig,
 		downloadFile,
 		pickFile,
-		exportHtml
+		exportHtml,
+		type SavedConfig
 	} from '#lib/export/index.ts';
 
 	const STORAGE_KEY = 'md-converter-config-v1';
@@ -31,6 +37,8 @@
 	const THEME_PARAM = 't';
 	// Layout (doc | deck) rides in the URL like theme — see `?l=` handling below.
 	const LAYOUT_PARAM = 'l';
+	// Light or dark, written only when it is not the theme's native mode.
+	const MODE_PARAM = 'm';
 
 	const demo = parse(demoSource);
 	let ir = $state.raw(demo);
@@ -63,7 +71,16 @@
 	let sourceLoadComplete = $state(false);
 
 	let activeTheme = $state<ThemeId>('editorial');
+	let mode = $state<ThemeMode>(themes.editorial.tokens.mode);
+	const nativeMode = $derived(themes[activeTheme].tokens.mode);
+	// Each mode keeps its own custom colors, stored for the native palette and the other one.
 	let colorOverrides = $state<Partial<Record<keyof ThemeColors, string>>>({});
+	let alternateColorOverrides = $state<Partial<Record<keyof ThemeColors, string>>>({});
+	const modeColors = $derived(mode === nativeMode ? colorOverrides : alternateColorOverrides);
+	function setModeColors(colors: Partial<Record<keyof ThemeColors, string>>) {
+		if (mode === nativeMode) colorOverrides = colors;
+		else alternateColorOverrides = colors;
+	}
 	let fontOverrides = $state<Partial<Record<keyof ThemeTypography, string>>>({});
 	let sidebarOpen = $state(false);
 	let toast = $state<string | null>(null);
@@ -91,6 +108,18 @@
 		if (ir.tabs.some((tab) => tab.slug === slug)) activeSlug = slug;
 	}
 
+	function applyConfig(config: SavedConfig) {
+		activeTheme = config.theme;
+		mode = config.mode ?? themes[config.theme].tokens.mode;
+		colorOverrides = config.colorOverrides;
+		alternateColorOverrides = config.alternateColorOverrides ?? {};
+		fontOverrides = config.fontOverrides;
+	}
+
+	function currentConfig() {
+		return exportConfig(activeTheme, colorOverrides, fontOverrides, mode, alternateColorOverrides);
+	}
+
 	function restoreConfig() {
 		try {
 			const stored = localStorage.getItem(STORAGE_KEY);
@@ -98,9 +127,7 @@
 			const result = parseConfig(stored);
 			if (!result.ok) return;
 			rememberStyle = true;
-			activeTheme = result.config.theme;
-			colorOverrides = result.config.colorOverrides;
-			fontOverrides = result.config.fontOverrides;
+			applyConfig(result.config);
 		} catch {
 			// Some browsers throw even on access to localStorage.
 		}
@@ -122,10 +149,13 @@
 		) {
 			setTheme(theme);
 		}
+		if (isThemeId(theme)) mode = themes[theme].tokens.mode;
+		const linkMode = params.get(MODE_PARAM);
+		if (isThemeMode(linkMode)) mode = linkMode;
 		const view = params.get(LAYOUT_PARAM);
 		if (isLayoutId(view)) layout = view;
 
-		initialStyle = exportConfig(activeTheme, colorOverrides, fontOverrides);
+		initialStyle = currentConfig();
 		let disposed = false;
 		async function loadDocument() {
 			try {
@@ -157,6 +187,8 @@
 
 	function setViewParams(url: URL) {
 		url.searchParams.set(THEME_PARAM, activeTheme);
+		if (mode === nativeMode) url.searchParams.delete(MODE_PARAM);
+		else url.searchParams.set(MODE_PARAM, mode);
 		if (layout === DEFAULT_LAYOUT) url.searchParams.delete(LAYOUT_PARAM);
 		else url.searchParams.set(LAYOUT_PARAM, layout);
 		url.hash = activeSlug;
@@ -176,8 +208,7 @@
 
 	function toggleRemember(enabled: boolean) {
 		try {
-			if (enabled)
-				localStorage.setItem(STORAGE_KEY, exportConfig(activeTheme, colorOverrides, fontOverrides));
+			if (enabled) localStorage.setItem(STORAGE_KEY, currentConfig());
 			else localStorage.removeItem(STORAGE_KEY);
 			rememberStyle = enabled;
 		} catch {
@@ -188,7 +219,7 @@
 	$effect(() => {
 		if (!rememberStyle) return;
 		try {
-			const nextStyle = exportConfig(activeTheme, colorOverrides, fontOverrides);
+			const nextStyle = currentConfig();
 			if (nextStyle === initialStyle) return;
 			initialStyle = undefined;
 			localStorage.setItem(STORAGE_KEY, nextStyle);
@@ -198,8 +229,12 @@
 	});
 
 	$effect(() => {
+		document.documentElement.dataset.mode = mode;
+	});
+
+	$effect(() => {
 		const style = document.documentElement.style;
-		const values = { ...colorOverrides, ...fontOverrides };
+		const values = { ...modeColors, ...fontOverrides };
 		for (const [key, value] of Object.entries(values)) style.setProperty(`--${key}`, value);
 		return () => {
 			for (const key of Object.keys(values)) style.removeProperty(`--${key}`);
@@ -215,19 +250,18 @@
 		void layout;
 		void editorOpen;
 		void fontOverrides;
-		const { tokens } = themes[activeTheme];
-		const colors = { ...tokens.colors, ...colorOverrides };
-		diagramsReady = renderMermaidAll(colors, colors.text, tokens.mode);
+		const colors = { ...themes[activeTheme].tokens.palettes[mode], ...modeColors };
+		diagramsReady = renderMermaidAll(colors, colors.text, mode);
 	});
 
 	function setTheme(id: ThemeId) {
 		activeTheme = id;
-		colorOverrides = {};
-		fontOverrides = {};
+		resetOverrides();
 	}
 
 	function resetOverrides() {
 		colorOverrides = {};
+		alternateColorOverrides = {};
 		fontOverrides = {};
 	}
 
@@ -239,7 +273,7 @@
 	}
 
 	function handleExportConfig(name: string) {
-		const json = exportConfig(activeTheme, colorOverrides, fontOverrides);
+		const json = currentConfig();
 		const slug =
 			name
 				.trim()
@@ -257,9 +291,7 @@
 			showToast(`Import failed: ${result.error}`);
 			return;
 		}
-		activeTheme = result.config.theme;
-		colorOverrides = result.config.colorOverrides;
-		fontOverrides = result.config.fontOverrides;
+		applyConfig(result.config);
 		showToast('Config imported');
 	}
 
@@ -381,7 +413,8 @@
 		const html = exportHtml({
 			title: ir.title,
 			themeId: activeTheme,
-			colorOverrides,
+			mode,
+			colorOverrides: modeColors,
 			fontOverrides,
 			layoutHtml: root.outerHTML,
 			layout
@@ -400,7 +433,7 @@
 <svelte:head>
 	<!-- Only bundled stylesheets are inserted here. User values use setProperty. -->
 	{@html `<style>@media screen { ${baseCss}\n${deckCss} }</style>`}
-	{@html `<style id="md-theme">${themes[activeTheme].css}</style>`}
+	{@html `<style id="md-theme">${themes[activeTheme].css[mode]}</style>`}
 	{@html `<style>${printCss}</style>`}
 	{#each fontStylesheets as href (href)}
 		{#if sidebarOpen || themes[activeTheme].tokens.fontsHref === href || Object.keys(fontOverrides).length}
@@ -468,9 +501,11 @@
 	onEdit={() => (editorOpen = true)}
 	onPrint={handlePrint}
 	bind:themeId={activeTheme}
+	{mode}
+	onModeToggle={() => (mode = mode === 'dark' ? 'light' : 'dark')}
 	bind:layout
 	onLayoutChange={(l) => (layout = l)}
-	bind:colorOverrides
+	bind:colorOverrides={() => modeColors, setModeColors}
 	bind:fontOverrides
 	bind:open={sidebarOpen}
 	onThemeChange={setTheme}
@@ -498,14 +533,14 @@
 	}
 	@media screen and (max-width: 900px) {
 		.preview :global(.layout > .sidebar .brand) {
-			padding-right: 10rem;
+			padding-right: 10.5rem;
 			min-height: 3.5rem;
 			overflow-wrap: anywhere;
 		}
 		.preview :global(.deck .deck-brand) {
 			align-self: flex-start;
 			text-align: left;
-			max-width: calc(100% - 9rem);
+			max-width: calc(100% - 10rem);
 			overflow-wrap: anywhere;
 		}
 	}
