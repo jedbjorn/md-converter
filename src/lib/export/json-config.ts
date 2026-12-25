@@ -1,24 +1,49 @@
-import type { ThemeColors, ThemeTypography } from '../themes/types';
-import { isThemeId, type ThemeId } from '../themes';
+import {
+	isThemeMode,
+	type ThemeColors,
+	type ThemeMode,
+	type ThemeTypography
+} from '../themes/types';
+import { isThemeId, themes, type ThemeId } from '../themes';
 
 export interface SavedConfig {
 	version: 1;
 	theme: ThemeId;
+	/** Written only when it is not the theme's native mode. */
+	mode?: ThemeMode;
+	/** Overrides of the theme's native palette. */
 	colorOverrides: Partial<Record<keyof ThemeColors, string>>;
+	/** Overrides of the palette for the other mode, written only when there are any. */
+	alternateColorOverrides?: Partial<Record<keyof ThemeColors, string>>;
 	fontOverrides: Partial<Record<keyof ThemeTypography, string>>;
 }
 
 export function exportConfig(
 	theme: ThemeId,
 	colorOverrides: Partial<Record<keyof ThemeColors, string>>,
-	fontOverrides: Partial<Record<keyof ThemeTypography, string>>
+	fontOverrides: Partial<Record<keyof ThemeTypography, string>>,
+	mode: ThemeMode = themes[theme].tokens.mode,
+	alternateColorOverrides: Partial<Record<keyof ThemeColors, string>> = {}
 ): string {
-	const config: SavedConfig = {
+	const config = buildConfig(theme, colorOverrides, fontOverrides, mode, alternateColorOverrides);
+	return JSON.stringify(config, null, 2);
+}
+
+function buildConfig(
+	theme: ThemeId,
+	colors: unknown,
+	fonts: unknown,
+	mode: unknown,
+	alternateColors: unknown
+): SavedConfig {
+	const alternate = filterOverrides(alternateColors, {}).colorOverrides;
+	return {
 		version: 1,
 		theme,
-		...filterOverrides(colorOverrides, fontOverrides)
+		...(isThemeMode(mode) && mode !== themes[theme].tokens.mode && { mode }),
+		...filterOverrides(colors, fonts),
+		...(Object.keys(alternate).length && { alternateColorOverrides: alternate })
 	};
-	return JSON.stringify(config, null, 2);
 }
 
 export type ParseResult = { ok: true; config: SavedConfig } | { ok: false; error: string };
@@ -97,11 +122,13 @@ export function parseConfig(json: string): ParseResult {
 
 	return {
 		ok: true,
-		config: {
-			version: 1,
-			theme: obj.theme,
-			...filterOverrides(obj.colorOverrides, obj.fontOverrides)
-		}
+		config: buildConfig(
+			obj.theme,
+			obj.colorOverrides,
+			obj.fontOverrides,
+			obj.mode,
+			obj.alternateColorOverrides
+		)
 	};
 }
 

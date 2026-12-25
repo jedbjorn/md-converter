@@ -143,3 +143,48 @@ describe('style override validation', () => {
 		expect(parseConfig('{"version":1,"theme":{"toString":1}}').ok).toBe(false);
 	});
 });
+
+describe('light and dark modes', () => {
+	it('round-trips the mode and the custom colors of both palettes', () => {
+		const json = exportConfig('terminal', { accent: '#abc' }, {}, 'light', { bg: '#fff' });
+		expect(JSON.parse(json)).toEqual({
+			version: 1,
+			theme: 'terminal',
+			mode: 'light',
+			colorOverrides: { accent: '#abc' },
+			alternateColorOverrides: { bg: '#fff' },
+			fontOverrides: {}
+		});
+		expect(parseConfig(json)).toEqual({ ok: true, config: JSON.parse(json) });
+	});
+
+	it('writes no new fields for a native mode without colors for the other one', () => {
+		expect(Object.keys(JSON.parse(exportConfig('terminal', {}, {}, 'dark', {})))).toEqual([
+			'version',
+			'theme',
+			'colorOverrides',
+			'fontOverrides'
+		]);
+	});
+
+	it('ignores an invalid mode and filters the colors of the other palette', () => {
+		const result = parseConfig(
+			JSON.stringify({
+				version: 1,
+				theme: 'editorial',
+				mode: 'sepia',
+				alternateColorOverrides: { bg: '#000', text: 'red; bad: value', bogus: '#fff' }
+			})
+		);
+		expect(result).toEqual({
+			ok: true,
+			config: {
+				version: 1,
+				theme: 'editorial',
+				colorOverrides: {},
+				alternateColorOverrides: { bg: '#000' },
+				fontOverrides: {}
+			}
+		});
+	});
+});

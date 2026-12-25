@@ -76,9 +76,11 @@ For navigation shortcuts, put focus in the preview. On narrow screens, scroll th
 
 [Compare all 14 themes](https://md-converter.designs-os.com/guide/) on one diagram before choosing a style.
 
-Open **Style → Theme** and filter by **All**, **Light** or **Dark**. Each tile shows the title font, background and four accent colors. Choose a name below to try it on the starter document. The ID is the value for the `t` parameter in a link.
+Every theme has a light and a dark mode. The sun and moon button beside **Edit** and **Style** switches between them, and the mode stays on when you pick another theme. While the Style panel is open, the button sits in its header.
 
-### Nine light themes
+Open **Style → Theme** to choose. Each tile shows the title font, background and four accent colors in the current mode. Choose a name below to try it on the starter document in the mode it was designed in. The ID is the value for the `t` parameter in a link.
+
+### Designed in light
 
 | Theme                                                                         | ID           | Try it for                                  |
 | ----------------------------------------------------------------------------- | ------------ | ------------------------------------------- |
@@ -92,7 +94,7 @@ Open **Style → Theme** and filter by **All**, **Light** or **Dark**. Each tile
 | [Almanac](https://md-converter.designs-os.com/?t=almanac)                     | `almanac`    | Historical notes with earth tones           |
 | [Manuscript](https://md-converter.designs-os.com/?t=manuscript)               | `manuscript` | Minimal reports with a monochrome index     |
 
-### Five dark themes
+### Designed in dark
 
 | Theme                                                             | ID         | Try it for                                        |
 | ----------------------------------------------------------------- | ---------- | ------------------------------------------------- |
@@ -105,9 +107,10 @@ Open **Style → Theme** and filter by **All**, **Light** or **Dark**. Each tile
 ## Customize a theme
 
 1. In **Colors**, use the picker or enter a hex value such as `#21534A`. **Contrast on background** checks Text, Text soft and Accent against the main background. Check cards and diagrams by eye too.
-2. In **Typography**, choose the display, body and monospace fonts. **Custom…** accepts a font list such as `Georgia, serif`. Include a fallback for readers who lack the first font.
-3. Use the arrow beside one field to restore its default. **Reset overrides** clears all custom colors and fonts. Choosing a theme also clears them.
-4. To keep a style before trying another, enter a **Theme file name** and choose **Export config**. **Import config** restores the theme and overrides from that JSON file. Keep the Markdown separately.
+2. Light and dark keep separate custom colors. Switching modes discards neither set. Custom fonts apply to both.
+3. In **Typography**, choose the display, body and monospace fonts. **Custom…** accepts a font list such as `Georgia, serif`. Include a fallback for readers who lack the first font.
+4. Use the arrow beside one field to restore its default. **Reset overrides** clears all custom colors and fonts, for both modes. Choosing a theme also clears them.
+5. To keep a style before trying another, enter a **Theme file name** and choose **Export config**. **Import config** restores the theme, the mode and the overrides of both modes from that JSON file. Keep the Markdown separately.
 
 **Remember this style on this device** saves style changes in this browser. Uncheck it to remove the saved preference. The document and layout stay out of this setting.
 
@@ -180,7 +183,7 @@ caption: The detector measures the brightness of each band.
 
 ## Sharing and privacy
 
-Open the section you want readers to see and choose **Style → Copy share link**. The link keeps the current section, layout and built-in theme. For customized colors or fonts, send the HTML export or include the config file.
+Open the section you want readers to see and choose **Style → Copy share link**. The link keeps the current section, layout, built-in theme and mode. For customized colors or fonts, send the HTML export or include the config file.
 
 | Source                                      | What the recipient opens                                                                                                               |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -201,7 +204,7 @@ Open a file in a public GitHub repository. Copy its HTTPS address and place it a
 https://md-converter.designs-os.com/?url=https://github.com/jedbjorn/md-converter/blob/main/static/observatory.md&t=riviera&l=deck#first-light
 ```
 
-This [example link](https://md-converter.designs-os.com/?url=https://github.com/jedbjorn/md-converter/blob/main/static/observatory.md&t=riviera&l=deck#first-light) chooses Riviera with `t=riviera`, opens Deck with `l=deck` and jumps to `#first-light`. Omit `l` for Doc. If the source URL contains special characters such as `&`, encode the complete source URL as one query value.
+This [example link](https://md-converter.designs-os.com/?url=https://github.com/jedbjorn/md-converter/blob/main/static/observatory.md&t=riviera&l=deck#first-light) chooses Riviera with `t=riviera`, opens Deck with `l=deck` and jumps to `#first-light`. Omit `l` for Doc. Add `m=light` or `m=dark` to choose a mode. Without `m`, the theme opens in the mode it was designed in. If the source URL contains special characters such as `&`, encode the complete source URL as one query value.
 
 ### Add a README badge
 

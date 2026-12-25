@@ -26,9 +26,9 @@ Open a working example, then use **Style → Layout** to switch views without lo
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | [Night shift · Riviera](https://md-converter.designs-os.com/?t=riviera&url=https://github.com/jedbjorn/md-converter/blob/main/static/observatory.md)                 | Watch the stars move. Select **First light** to replace the illustration with two smaller graphics. | [Source](static/observatory.md)                  |
 | [Light into data · Dossier deck](https://md-converter.designs-os.com/?t=dossier&l=deck&url=https://github.com/jedbjorn/md-converter/blob/main/static/diagrams.md)    | Press → to compare a linked SVG, a Mermaid flowchart and a linear sequence.                         | [Source](static/diagrams.md)                     |
-| [Release tour · Canopy](https://md-converter.designs-os.com/?t=canopy&url=https://github.com/jedbjorn/md-converter/blob/main/docs/themed-examples/converter-spec.md) | Try the theme filters, edit a section and print the whole document.                                 | [Source](docs/themed-examples/converter-spec.md) |
+| [Release tour · Canopy](https://md-converter.designs-os.com/?t=canopy&url=https://github.com/jedbjorn/md-converter/blob/main/docs/themed-examples/converter-spec.md) | Switch between light and dark, edit a section and print the whole document.                         | [Source](docs/themed-examples/converter-spec.md) |
 
-The release adds four light themes to the collection of **nine light and five dark**. Try [Drafting](https://md-converter.designs-os.com/?t=drafting#flow) for diagrams, [Canopy](https://md-converter.designs-os.com/?t=canopy) for reading, [Sorbet](https://md-converter.designs-os.com/?t=sorbet&l=deck#by-the-numbers) for a talk or [Riviera](https://md-converter.designs-os.com/?t=riviera) for a journal.
+All 14 themes have a **light and a dark mode**. The sun and moon button at the top switches between them. Try [Drafting](https://md-converter.designs-os.com/?t=drafting#flow) for diagrams, [Canopy](https://md-converter.designs-os.com/?t=canopy) for reading, [Sorbet](https://md-converter.designs-os.com/?t=sorbet&l=deck#by-the-numbers) for a talk or [Riviera](https://md-converter.designs-os.com/?t=riviera) for a journal.
 
 ## Start with your agent
 
@@ -76,7 +76,7 @@ The YAML header needs a text `title` and a `tags` list. An empty list (`[]`) wor
 | Keep editing           | **Edit → Download .md**     | The source, including references to artwork                                                                   |
 | Send a styled copy     | **Style → Export HTML**     | Navigation, theme overrides and rendered Mermaid diagrams. Linked assets and web fonts may need a connection. |
 | Print or save a PDF    | **Style → Print / PDF**     | All document sections or landscape slides through the browser print dialog                                    |
-| Share a view           | **Style → Copy share link** | The section, layout and built-in theme, plus a GitHub URL or the compressed document                          |
+| Share a view           | **Style → Copy share link** | The section, layout, built-in theme and mode, plus a GitHub URL or the compressed document                    |
 | Reuse colors and fonts | **Style → Export config**   | A named JSON file you can import into another document                                                        |
 
 **Drafts stay in memory.** Anyone with a full share link can read its contents. External images, videos and fonts can contact their hosts. See [sharing and privacy](docs/guide.md#sharing-and-privacy) before distributing sensitive work.

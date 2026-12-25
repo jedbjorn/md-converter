@@ -30,11 +30,12 @@ value: 2
 label: Layouts
 description: Doc and Deck
 :::class3
-value: 9
-label: Light themes
+value: 14
+label: Themes
 :::class4
-value: 5
-label: Dark themes
+value: 2
+label: Modes
+description: Light and dark for every theme
 ```
 
 > [!class1]
@@ -61,9 +62,9 @@ At dawn we packed up our notebooks.
 
 Give the [authoring skill](https://md-converter.designs-os.com/themed-markdown.skill.md) and your notes to an agent to start a new file.
 
-## Four light themes
+## Four themes to compare
 
-Choose **Style → Light** and try the same logbook in each theme. Switch back to **Doc** to see how the section list changes.
+Open **Style** and try the same logbook in each theme. The sun and moon button shows it in light or dark. Switch back to **Doc** to see how the section list changes.
 
 | Theme | What to look for |
 | --- | --- |

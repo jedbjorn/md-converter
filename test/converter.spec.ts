@@ -12,17 +12,12 @@ test.beforeEach(async ({ page }) => {
 	});
 });
 
-test('theme filters, keyboard focus, custom type and persistence', async ({ page }) => {
+test('theme choice, keyboard focus, custom type and persistence', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.locator('.tab-panel.active')).toHaveId('overview');
 	await expect(page.locator('.ss-panel')).toHaveAttribute('inert', '');
 	await button(page, 'Style').click();
-	await button(page, 'Light').click();
-	await expect(page.locator('.ss-theme')).toHaveCount(9);
-	await expect(button(page, 'Terminal')).toHaveCount(0);
-	await button(page, 'Dark').click();
-	await expect(page.locator('.ss-theme')).toHaveCount(5);
-	await button(page, 'All').click();
+	await expect(page.locator('.ss-theme')).toHaveCount(14);
 	await button(page, 'Canopy').click();
 	await expect(button(page, 'Canopy')).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(246, 251, 243)');
